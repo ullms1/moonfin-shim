@@ -24,6 +24,14 @@ def init_db():
         data_json TEXT,
         PRIMARY KEY (user_id, id)
     );
+    CREATE TABLE IF NOT EXISTS watch_state (
+        user_id TEXT,
+        item_id TEXT,
+        ticks INTEGER DEFAULT 0,
+        played INTEGER DEFAULT 0,
+        last_played TEXT,
+        PRIMARY KEY (user_id, item_id)
+    );
     CREATE INDEX IF NOT EXISTS idx_items_type ON items(user_id, type);
     CREATE INDEX IF NOT EXISTS idx_watch_user_played ON watch_state(user_id, played, last_played DESC);
     CREATE VIRTUAL TABLE IF NOT EXISTS items_fts USING fts5(
@@ -32,14 +40,6 @@ def init_db():
         type UNINDEXED,
         name,
         tokenize='trigram'
-    );
-    CREATE TABLE IF NOT EXISTS watch_state (
-        user_id TEXT,
-        item_id TEXT,
-        ticks INTEGER DEFAULT 0,
-        played INTEGER DEFAULT 0,
-        last_played TEXT,
-        PRIMARY KEY (user_id, item_id)
     );
     CREATE TABLE IF NOT EXISTS sync_meta (
         user_id TEXT PRIMARY KEY,
