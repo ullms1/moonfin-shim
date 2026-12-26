@@ -1,0 +1,7480 @@
+{
+  "tabs": [
+    {
+      "title": "Server Setup",
+      "custom": "setup"
+    },
+    {
+      "title": "General",
+      "sections": [
+        {
+          "title": "Clock",
+          "fields": [
+            [
+              "clockBehavior",
+              "Clock Display",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "always",
+                  "Always"
+                ],
+                [
+                  "inMenus",
+                  "In menus"
+                ],
+                [
+                  "never",
+                  "Never"
+                ]
+              ]
+            ],
+            [
+              "use24HourClock",
+              "24-Hour Clock",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Behavior",
+          "fields": [
+            [
+              "confirmExit",
+              "Confirm Exit (TV clients only)",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "keyboardStyle",
+              "Keyboard style (TV clients only)",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "native",
+                  "Native"
+                ],
+                [
+                  "classic",
+                  "Classic"
+                ],
+                [
+                  "glass",
+                  "Glass"
+                ],
+                [
+                  "docked",
+                  "Docked"
+                ]
+              ]
+            ],
+            [
+              "updateNotificationsEnabled",
+              "Update Notifications",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "preferSystemImeKeyboard",
+              "Prefer System IME Keyboard",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Parental Controls",
+          "fields": [
+            [
+              "recommendationsApplyParentalRatingCap",
+              "Apply Rating Limit to Recommendations",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Appearance",
+      "sections": [
+        {
+          "title": "Theme",
+          "fields": [
+            [
+              "interfaceStyle",
+              "Interface Style",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "automatic",
+                  "Automatic"
+                ],
+                [
+                  "apple",
+                  "Apple"
+                ],
+                [
+                  "material",
+                  "Material"
+                ]
+              ]
+            ],
+            [
+              "visualTheme",
+              "App Theme",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "moonfin",
+                  "Moonfin"
+                ],
+                [
+                  "neonPulse",
+                  "Neon Pulse"
+                ],
+                [
+                  "glass",
+                  "Glass"
+                ],
+                [
+                  "eightbitHero",
+                  "8-bit Hero"
+                ]
+              ]
+            ],
+            [
+              "focusColor",
+              "Focus Border Color",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "white",
+                  "White"
+                ],
+                [
+                  "black",
+                  "Black"
+                ],
+                [
+                  "gray",
+                  "Gray"
+                ],
+                [
+                  "darkBlue",
+                  "Dark Blue"
+                ],
+                [
+                  "purple",
+                  "Purple"
+                ],
+                [
+                  "teal",
+                  "Teal"
+                ],
+                [
+                  "navy",
+                  "Navy"
+                ],
+                [
+                  "charcoal",
+                  "Charcoal"
+                ],
+                [
+                  "brown",
+                  "Brown"
+                ],
+                [
+                  "darkRed",
+                  "Dark Red"
+                ],
+                [
+                  "darkGreen",
+                  "Dark Green"
+                ],
+                [
+                  "slate",
+                  "Slate"
+                ],
+                [
+                  "indigo",
+                  "Indigo"
+                ],
+                [
+                  "moonfinCyan",
+                  "Moonfin Cyan"
+                ],
+                [
+                  "neonPulseMagenta",
+                  "Neon Pulse Magenta"
+                ],
+                [
+                  "eightBitGold",
+                  "8-bit Gold"
+                ]
+              ]
+            ],
+            [
+              "oledMode",
+              "OLED Mode",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "off",
+                  "Off"
+                ],
+                [
+                  "dark",
+                  "Dark"
+                ],
+                [
+                  "black",
+                  "Pure Black"
+                ]
+              ]
+            ],
+            [
+              "glassQuality",
+              "Glass Effect Quality",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "low",
+                  "Low"
+                ],
+                [
+                  "medium",
+                  "Medium"
+                ],
+                [
+                  "high",
+                  "High"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Display",
+          "fields": [
+            [
+              "cardFocusExpansion",
+              "Focus Expansion Animation",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "desktopUiScale",
+              "UI Scaling",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "small",
+                  "Small"
+                ],
+                [
+                  "medium",
+                  "Medium"
+                ],
+                [
+                  "large",
+                  "Large"
+                ],
+                [
+                  "extraLarge",
+                  "Extra Large"
+                ],
+                [
+                  "grandparents",
+                  "Grandparents"
+                ],
+                [
+                  "greatGrandparents",
+                  "Great-Grandparents"
+                ]
+              ]
+            ],
+            [
+              "homeBackdropStyle",
+              "Home Screen Backdrop",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "off",
+                  "Off"
+                ],
+                [
+                  "fullScreen",
+                  "Full Screen"
+                ],
+                [
+                  "corner",
+                  "Corner"
+                ],
+                [
+                  "top",
+                  "Top"
+                ]
+              ]
+            ],
+            [
+              "detailsBackdropEnabled",
+              "Details Screen Backdrop",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "detailsBackdropSize",
+              "Details Backdrop Size",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "fullScreen",
+                  "Full Screen"
+                ],
+                [
+                  "fit",
+                  "Fit"
+                ]
+              ]
+            ],
+            [
+              "watchedIndicator",
+              "Watched Indicators",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "always",
+                  "Always"
+                ],
+                [
+                  "hideUnwatched",
+                  "Hide Unwatched"
+                ],
+                [
+                  "episodesOnly",
+                  "Episodes Only"
+                ],
+                [
+                  "never",
+                  "Never"
+                ]
+              ]
+            ],
+            [
+              "showPosterLabels",
+              "Poster Labels",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "browsingBlur",
+              "Browsing Background Blur",
+              "pct",
+              [
+                0,
+                25,
+                1,
+                0,
+                ""
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Navigation Bar",
+          "fields": [
+            [
+              "navbarPosition",
+              "Navigation Style",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "top",
+                  "Top"
+                ],
+                [
+                  "left",
+                  "Left (Sidebar)"
+                ],
+                [
+                  "bottom",
+                  "Bottom"
+                ]
+              ]
+            ],
+            [
+              "navbarColor",
+              "Navbar Color",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "black",
+                  "Black"
+                ],
+                [
+                  "gray",
+                  "Gray"
+                ],
+                [
+                  "darkBlue",
+                  "Dark Blue"
+                ],
+                [
+                  "purple",
+                  "Purple"
+                ],
+                [
+                  "teal",
+                  "Teal"
+                ],
+                [
+                  "navy",
+                  "Navy"
+                ],
+                [
+                  "charcoal",
+                  "Charcoal"
+                ],
+                [
+                  "brown",
+                  "Brown"
+                ],
+                [
+                  "darkRed",
+                  "Dark Red"
+                ],
+                [
+                  "darkGreen",
+                  "Dark Green"
+                ],
+                [
+                  "slate",
+                  "Slate"
+                ],
+                [
+                  "indigo",
+                  "Indigo"
+                ],
+                [
+                  "moonfinCyan",
+                  "Moonfin Cyan"
+                ],
+                [
+                  "neonPulseMagenta",
+                  "Neon Pulse Magenta"
+                ]
+              ]
+            ],
+            [
+              "navbarAlwaysExpanded",
+              "Always Expand Navbar Labels",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "bottomNavbarStyle",
+              "Bottom Bar Style",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "dock",
+                  "Dock"
+                ],
+                [
+                  "split",
+                  "Split"
+                ],
+                [
+                  "strip",
+                  "Strip"
+                ]
+              ]
+            ],
+            [
+              "navbarOpacity",
+              "Navbar Opacity",
+              "pct",
+              [
+                0,
+                100,
+                5,
+                100,
+                "%"
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Navigation Bar Buttons",
+          "fields": [
+            [
+              "showShuffleButton",
+              "Show Shuffle Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "shuffleContentType",
+              "Shuffle Content",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "both",
+                  "Movies and Shows"
+                ],
+                [
+                  "movies",
+                  "Movies"
+                ],
+                [
+                  "shows",
+                  "Shows"
+                ]
+              ]
+            ],
+            [
+              "showGenresButton",
+              "Show Genres Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showFavoritesButton",
+              "Show Favorites Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showLiveTvButton",
+              "Show Live TV Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showCalendarButton",
+              "Show Calendar Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showLibrariesInToolbar",
+              "Show Libraries in Toolbar",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showLibrariesIndividually",
+              "Show Libraries Individually",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showSyncPlayButton",
+              "Show SyncPlay Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "enableFolderView",
+              "Enable Folder View",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showSeerrButton",
+              "Show Seerr Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showDownloadsButton",
+              "Show Downloads Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showServerMessagesButton",
+              "Show Messages Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showFriendsButton",
+              "Show Friends Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showCastButton",
+              "Show Cast Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Seasonal Effects",
+          "fields": [
+            [
+              "seasonalSurprise",
+              "Seasonal Effects",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "none",
+                  "None"
+                ],
+                [
+                  "snow",
+                  "Snow"
+                ],
+                [
+                  "christmas",
+                  "Christmas"
+                ],
+                [
+                  "fireworks",
+                  "Fireworks"
+                ],
+                [
+                  "confetti",
+                  "Confetti"
+                ],
+                [
+                  "petals",
+                  "Spring Petals"
+                ],
+                [
+                  "fireflies",
+                  "Fireflies"
+                ],
+                [
+                  "leaves",
+                  "Falling Leaves"
+                ],
+                [
+                  "halloween",
+                  "Halloween"
+                ],
+                [
+                  "valentines",
+                  "Valentine's Day"
+                ],
+                [
+                  "easter",
+                  "Easter"
+                ],
+                [
+                  "pride",
+                  "Pride"
+                ],
+                [
+                  "lunar",
+                  "Lunar New Year"
+                ],
+                [
+                  "diwali",
+                  "Diwali"
+                ]
+              ]
+            ],
+            [
+              "seasonalDensity",
+              "Seasonal Effects Density",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "light",
+                  "Light"
+                ],
+                [
+                  "normal",
+                  "Normal"
+                ],
+                [
+                  "heavy",
+                  "Heavy"
+                ]
+              ]
+            ],
+            [
+              "seasonalFollower",
+              "Focus Follower",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Loading Animation",
+          "fields": [
+            [
+              "loadingAnimationImage",
+              "Loading Animation Image",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "none",
+                  "None"
+                ],
+                [
+                  "moonfinLogo",
+                  "Moonfin Logo"
+                ],
+                [
+                  "spinner",
+                  "Spinner"
+                ],
+                [
+                  "runner",
+                  "Runner"
+                ],
+                [
+                  "moonPhases",
+                  "Moon Phases"
+                ],
+                [
+                  "moonfinPhases",
+                  "Moonfin Phases"
+                ],
+                [
+                  "neonfinPhases",
+                  "Neonfin Phases"
+                ]
+              ]
+            ],
+            [
+              "loadingAnimationPosition",
+              "Loading Animation Position",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "topLeft",
+                  "Top-Left"
+                ],
+                [
+                  "topCenter",
+                  "Top-Center"
+                ],
+                [
+                  "topRight",
+                  "Top-Right"
+                ],
+                [
+                  "middleLeft",
+                  "Middle-Left"
+                ],
+                [
+                  "middle",
+                  "Middle"
+                ],
+                [
+                  "middleRight",
+                  "Middle-Right"
+                ],
+                [
+                  "bottomLeft",
+                  "Bottom-Left"
+                ],
+                [
+                  "bottomCenter",
+                  "Bottom-Center"
+                ],
+                [
+                  "bottomRight",
+                  "Bottom-Right"
+                ],
+                [
+                  "bouncing",
+                  "Bouncing"
+                ]
+              ]
+            ],
+            [
+              "loadingAnimationSize",
+              "Loading Animation Size",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "thumbnail",
+                  "Thumbnail"
+                ],
+                [
+                  "small",
+                  "Small"
+                ],
+                [
+                  "medium",
+                  "Medium"
+                ],
+                [
+                  "large",
+                  "Large"
+                ]
+              ]
+            ],
+            [
+              "loadingAnimationSpeed",
+              "Loading Animation Speed",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "slow",
+                  "Slow"
+                ],
+                [
+                  "moderate",
+                  "Moderate"
+                ],
+                [
+                  "fast",
+                  "Fast"
+                ],
+                [
+                  "ultra",
+                  "Ultra"
+                ]
+              ]
+            ],
+            [
+              "showLoadingAnimationText",
+              "Show Loading Animation Text",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Screensaver",
+          "fields": [
+            [
+              "screensaverMode",
+              "Screensaver Mode (TV clients only)",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "logo",
+                  "Logo"
+                ],
+                [
+                  "library",
+                  "Library"
+                ]
+              ]
+            ],
+            [
+              "screensaverBackdrop",
+              "Screensaver Backdrop",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "library",
+                  "Library Art"
+                ],
+                [
+                  "black",
+                  "Black"
+                ],
+                [
+                  "moonfin",
+                  "Moonfin"
+                ],
+                [
+                  "calm",
+                  "Calm"
+                ],
+                [
+                  "neonPulse",
+                  "Neon Pulse"
+                ],
+                [
+                  "aurora",
+                  "Aurora"
+                ]
+              ]
+            ],
+            [
+              "screensaverComponent",
+              "Screensaver Additional Component",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "none",
+                  "None"
+                ],
+                [
+                  "moonfinLogo",
+                  "Moonfin Logo"
+                ],
+                [
+                  "clock",
+                  "Clock"
+                ],
+                [
+                  "runner",
+                  "Runner"
+                ]
+              ]
+            ],
+            [
+              "screensaverMovement",
+              "Screensaver Component Movement",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "staticCorner",
+                  "Static"
+                ],
+                [
+                  "slow",
+                  "Slow"
+                ],
+                [
+                  "moderate",
+                  "Moderate"
+                ],
+                [
+                  "fast",
+                  "Fast"
+                ],
+                [
+                  "ultra",
+                  "Ultra"
+                ]
+              ]
+            ],
+            [
+              "screensaverPosition",
+              "Screensaver Component Position",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "topLeft",
+                  "Top-Left"
+                ],
+                [
+                  "topCenter",
+                  "Top-Center"
+                ],
+                [
+                  "topRight",
+                  "Top-Right"
+                ],
+                [
+                  "middleLeft",
+                  "Middle-Left"
+                ],
+                [
+                  "middle",
+                  "Middle"
+                ],
+                [
+                  "middleRight",
+                  "Middle-Right"
+                ],
+                [
+                  "bottomLeft",
+                  "Bottom-Left"
+                ],
+                [
+                  "bottomCenter",
+                  "Bottom-Center"
+                ],
+                [
+                  "bottomRight",
+                  "Bottom-Right"
+                ]
+              ]
+            ],
+            [
+              "screensaverSize",
+              "Screensaver Component Size",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "thumbnail",
+                  "Thumbnail"
+                ],
+                [
+                  "small",
+                  "Small"
+                ],
+                [
+                  "medium",
+                  "Medium"
+                ],
+                [
+                  "large",
+                  "Large"
+                ]
+              ]
+            ],
+            [
+              "screensaverContentType",
+              "Screensaver Content Type",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "both",
+                  "Movies & TV Shows"
+                ],
+                [
+                  "movies",
+                  "Movies Only"
+                ],
+                [
+                  "tvshows",
+                  "TV Shows Only"
+                ]
+              ]
+            ],
+            [
+              "screensaverDimming",
+              "Screensaver Dimming",
+              "pct",
+              [
+                0,
+                100,
+                5,
+                0,
+                "%"
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Home Screen",
+      "custom": "home",
+      "sections": [
+        {
+          "title": "Row Options",
+          "fields": [
+            [
+              "mergeContinueWatchingNextUp",
+              "Merge Continue Watching and Next Up",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "continueWatchingDefaultAction",
+              "Default Action",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "details",
+                  "Go to Details screen"
+                ],
+                [
+                  "play",
+                  "Play immediately"
+                ]
+              ]
+            ],
+            [
+              "nextUpMaxDays",
+              "Max days in Next Up",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "0",
+                  "0 (No limit)"
+                ],
+                [
+                  "30",
+                  "30 Days"
+                ],
+                [
+                  "90",
+                  "90 Days"
+                ],
+                [
+                  "180",
+                  "180 Days"
+                ],
+                [
+                  "365",
+                  "365 Days (1 Year)"
+                ],
+                [
+                  "730",
+                  "730 Days (2 Years)"
+                ]
+              ]
+            ],
+            [
+              "hideWatchedInRecentRows",
+              "Hide Watched in Recent Rows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mergeRecentRowsByType",
+              "Merge Recent Rows by Type",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "recentlyReleasedSeriesType",
+              "Recently Released Series Sort By",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "series",
+                  "Series"
+                ],
+                [
+                  "season",
+                  "Season"
+                ],
+                [
+                  "episode",
+                  "Episode"
+                ]
+              ]
+            ],
+            [
+              "displayAudioRows",
+              "Audio Rows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "audioRowsSortBy",
+              "Audio Rows Sorting",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "name",
+                  "Name"
+                ],
+                [
+                  "dateAdded",
+                  "Date Added"
+                ],
+                [
+                  "premiereDate",
+                  "Release Date"
+                ],
+                [
+                  "runtime",
+                  "Runtime"
+                ],
+                [
+                  "random",
+                  "Random"
+                ]
+              ]
+            ],
+            [
+              "audioRowsSortOrder",
+              "Audio Rows Sort Direction",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "ascending",
+                  "Ascending"
+                ],
+                [
+                  "descending",
+                  "Descending"
+                ]
+              ]
+            ],
+            [
+              "displayCollectionsRows",
+              "Collections Rows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "collectionsRowSortOrder",
+              "Collections Rows Sort Direction",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "ascending",
+                  "Ascending"
+                ],
+                [
+                  "descending",
+                  "Descending"
+                ]
+              ]
+            ],
+            [
+              "collectionsRowShowEpisodes",
+              "Collections Rows Show Episodes",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "displayFavoritesRows",
+              "Favorites Rows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "favoritesRowSortOrder",
+              "Favorites Rows Sort Direction",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "ascending",
+                  "Ascending"
+                ],
+                [
+                  "descending",
+                  "Descending"
+                ]
+              ]
+            ],
+            [
+              "displayGenresRows",
+              "Genres Rows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "genresRowSortOrder",
+              "Genres Rows Sort Direction",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "ascending",
+                  "Ascending"
+                ],
+                [
+                  "descending",
+                  "Descending"
+                ]
+              ]
+            ],
+            [
+              "genresRowItemFilter",
+              "Genres Rows Content",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "both",
+                  "Movies and Series"
+                ],
+                [
+                  "movies",
+                  "Movies"
+                ],
+                [
+                  "series",
+                  "Series"
+                ]
+              ]
+            ],
+            [
+              "displayPlaylistsRows",
+              "Playlists Rows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "playlistsRowSortOrder",
+              "Playlists Rows Sort Direction",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "ascending",
+                  "Ascending"
+                ],
+                [
+                  "descending",
+                  "Descending"
+                ]
+              ]
+            ],
+            [
+              "playlistsRowShowEpisodes",
+              "Playlists Rows Show Episodes",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "displayRewatchRow",
+              "Rewatch Row",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "rewatchSortBy",
+              "Rewatch Row Sorting",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "recentlyWatched",
+                  "Recently Watched"
+                ],
+                [
+                  "random",
+                  "Random"
+                ]
+              ]
+            ],
+            [
+              "rewatchIncludeMovies",
+              "Rewatch Row Includes Movies",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "rewatchIncludeShows",
+              "Rewatch Row Includes Shows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "rewatchIncludeCollections",
+              "Rewatch Row Includes Collections",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "displaySinceYouWatchedRows",
+              "Since You Watched Rows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "sinceYouWatchedSource",
+              "Since You Watched Source",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "local",
+                  "Local"
+                ],
+                [
+                  "online",
+                  "Online"
+                ]
+              ]
+            ],
+            [
+              "sinceYouWatchedSourceType",
+              "Since You Watched Content",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "both",
+                  "Movies and Shows"
+                ],
+                [
+                  "movies",
+                  "Movies"
+                ],
+                [
+                  "shows",
+                  "Shows"
+                ]
+              ]
+            ],
+            [
+              "sinceYouWatchedSourceItem",
+              "Since You Watched Based On",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "recentlyWatched",
+                  "Recently Watched"
+                ],
+                [
+                  "favorites",
+                  "Favorites"
+                ],
+                [
+                  "random",
+                  "Random"
+                ]
+              ]
+            ],
+            [
+              "sinceYouWatchedIncludeWatched",
+              "Since You Watched Includes Watched Items",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "sinceYouWatched1Enabled",
+              "Since You Watched Row 1",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "sinceYouWatched2Enabled",
+              "Since You Watched Row 2",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "sinceYouWatched3Enabled",
+              "Since You Watched Row 3",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "sinceYouWatched4Enabled",
+              "Since You Watched Row 4",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "sinceYouWatched5Enabled",
+              "Since You Watched Row 5",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "displayStudiosRows",
+              "Studios Rows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "studiosRowSortOrder",
+              "Studios Rows Sort Direction",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "ascending",
+                  "Ascending"
+                ],
+                [
+                  "descending",
+                  "Descending"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Media Bar",
+          "fields": [
+            [
+              "mediaBarMode",
+              "Media Bar Style",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "moonfin",
+                  "Moonfin"
+                ],
+                [
+                  "makd",
+                  "MakD"
+                ],
+                [
+                  "bookshelf",
+                  "Bookshelf"
+                ],
+                [
+                  "gallery",
+                  "Gallery"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ],
+                [
+                  "aya",
+                  "Aya"
+                ],
+                [
+                  "off",
+                  "Off"
+                ]
+              ]
+            ],
+            [
+              "mediaBarContentType",
+              "Content Type",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "both",
+                  "Movies and TV Shows"
+                ],
+                [
+                  "movies",
+                  "Movies Only"
+                ],
+                [
+                  "tvshows",
+                  "TV Shows Only"
+                ]
+              ]
+            ],
+            [
+              "mediaBarItemCount",
+              "Item Count",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "5",
+                  "5"
+                ],
+                [
+                  "10",
+                  "10"
+                ],
+                [
+                  "15",
+                  "15"
+                ],
+                [
+                  "20",
+                  "20"
+                ],
+                [
+                  "25",
+                  "25"
+                ],
+                [
+                  "30",
+                  "30"
+                ]
+              ]
+            ],
+            [
+              "mediaBarSourceType",
+              "Media Bar Source",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "random",
+                  "Random"
+                ],
+                [
+                  "recentlyAdded",
+                  "Recently Added"
+                ],
+                [
+                  "recentlyReleased",
+                  "Recently Released"
+                ],
+                [
+                  "newReleases",
+                  "New Seasons & Episodes"
+                ]
+              ]
+            ],
+            [
+              "mediaBarNewReleaseBanner",
+              "New Release Banner",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mediaBarNewReleaseDays",
+              "New Episode Window",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "7",
+                  "7 days"
+                ],
+                [
+                  "14",
+                  "14 days"
+                ],
+                [
+                  "30",
+                  "30 days"
+                ],
+                [
+                  "60",
+                  "60 days"
+                ],
+                [
+                  "90",
+                  "90 days"
+                ]
+              ]
+            ],
+            [
+              "mediaBarNewReleaseKinds",
+              "New Release Labels",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "newSeries,newSeason,newEpisodes,newMovie",
+                  "Series and movies"
+                ],
+                [
+                  "newSeries,newSeason,newEpisodes",
+                  "Series only"
+                ],
+                [
+                  "newMovie",
+                  "Movies only"
+                ]
+              ]
+            ],
+            [
+              "mediaBarNewMovieDays",
+              "New Movie Window",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "30",
+                  "30 days"
+                ],
+                [
+                  "60",
+                  "60 days"
+                ],
+                [
+                  "90",
+                  "90 days"
+                ],
+                [
+                  "120",
+                  "120 days"
+                ],
+                [
+                  "180",
+                  "180 days"
+                ],
+                [
+                  "365",
+                  "365 days"
+                ]
+              ]
+            ],
+            [
+              "mediaBarNewMovieDetail",
+              "New Movie Tagline",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mediaBarAutoAdvance",
+              "Auto Advance",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mediaBarIntervalMs",
+              "Auto Advance Interval",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "5000",
+                  "5 Seconds"
+                ],
+                [
+                  "10000",
+                  "10 Seconds"
+                ],
+                [
+                  "15000",
+                  "15 Seconds"
+                ],
+                [
+                  "30000",
+                  "30 Seconds"
+                ]
+              ]
+            ],
+            [
+              "mediaBarOverlayColor",
+              "Media Bar Overlay Color",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "black",
+                  "Black"
+                ],
+                [
+                  "gray",
+                  "Gray"
+                ],
+                [
+                  "darkBlue",
+                  "Dark Blue"
+                ],
+                [
+                  "purple",
+                  "Purple"
+                ],
+                [
+                  "teal",
+                  "Teal"
+                ],
+                [
+                  "navy",
+                  "Navy"
+                ],
+                [
+                  "charcoal",
+                  "Charcoal"
+                ],
+                [
+                  "brown",
+                  "Brown"
+                ],
+                [
+                  "darkRed",
+                  "Dark Red"
+                ],
+                [
+                  "darkGreen",
+                  "Dark Green"
+                ],
+                [
+                  "slate",
+                  "Slate"
+                ],
+                [
+                  "indigo",
+                  "Indigo"
+                ],
+                [
+                  "moonfinCyan",
+                  "Moonfin Cyan"
+                ],
+                [
+                  "neonPulseMagenta",
+                  "Neon Pulse Magenta"
+                ]
+              ]
+            ],
+            [
+              "mediaBarRowPeek",
+              "Peek Home Rows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mediaBarTrailerPreview",
+              "Trailer Preview",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mediaBarTrailerAudio",
+              "Trailer Audio",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mediaBarTrailerCaptions",
+              "Trailer Captions",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mediaBarOpacity",
+              "Media Bar Overlay Opacity",
+              "pct",
+              [
+                0,
+                100,
+                5,
+                100,
+                "%"
+              ]
+            ],
+            [
+              "trailerVolume",
+              "Trailer Volume",
+              "pct",
+              [
+                0,
+                100,
+                5,
+                100,
+                "%"
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Media Bar Ratings",
+          "fields": [
+            [
+              "mediaBarMdblistEnabled",
+              "Media Bar MDBList Ratings",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mediaBarMdblistShowRatingNames",
+              "Media Bar Rating Labels",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mediaBarMdblistShowRatingBadges",
+              "Media Bar Rating Badges",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Looks",
+          "fields": [
+            [
+              "homeRowsStyle",
+              "Row Type",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "v1",
+                  "Classic"
+                ],
+                [
+                  "v2",
+                  "Modern"
+                ],
+                [
+                  "carousel",
+                  "Carousel"
+                ]
+              ]
+            ],
+            [
+              "modernCardsOnMyMediaRow",
+              "Modern cards on My Media row",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "fullScreenRows",
+              "Expanded Home Rows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "posterSize",
+              "Home Row Card Display Size",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "small",
+                  "Small"
+                ],
+                [
+                  "medium",
+                  "Medium"
+                ],
+                [
+                  "large",
+                  "Large"
+                ],
+                [
+                  "extraLarge",
+                  "Extra Large"
+                ],
+                [
+                  "grandparents",
+                  "Grandparents"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeContinueWatching",
+              "Continue Watching Image Type",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "Poster",
+                  "Poster"
+                ],
+                [
+                  "Thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "Banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeRowsImageTypeOverride",
+              "Override Row Image Type",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "homeRowsImageType",
+              "Row Image Type",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageUseSeriesImage",
+              "Display Series Thumbnails",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "homeRowInfoOverlay",
+              "Home Row Info Overlay",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "hideHomeMediaDescription",
+              "Hide Descriptions on Home",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "hideHomeWatchProgress",
+              "Hide Watch Progress on Home",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "hideHomeUnwatchedCount",
+              "Hide Unwatched Counts on Home",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mediaPreviewMode",
+              "Media Preview",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "off",
+                  "Off"
+                ],
+                [
+                  "media",
+                  "Media Preview"
+                ],
+                [
+                  "trailer",
+                  "Trailer Preview"
+                ]
+              ]
+            ],
+            [
+              "previewAudioEnabled",
+              "Preview Audio",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "previewVolume",
+              "Preview Volume",
+              "pct",
+              [
+                0,
+                100,
+                5,
+                100,
+                "%"
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Per-Row Image Types",
+          "fields": [
+            [
+              "homeImageTypeMyMedia",
+              "My Media",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeContinueWatching",
+              "Continue Watching",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeNextUp",
+              "Next Up",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeRecentlyAdded",
+              "Recently Added Media",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeRecentlyReleased",
+              "Recently Released",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeLiveTv",
+              "Live TV",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeOnNow",
+              "On Now",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeResumeAudio",
+              "Resume Audio",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeResumeBooks",
+              "Resume Books",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeActiveRecordings",
+              "Active Recordings",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeCollections",
+              "Collections",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeFavoriteMovies",
+              "Favorite Movies",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeFavoriteSeries",
+              "Favorite Series",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeFavoriteEpisodes",
+              "Favorite Episodes",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeFavoritePeople",
+              "Favorite People",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeFavoriteArtists",
+              "Favorite Artists",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeFavoriteMusicVideos",
+              "Favorite Music Videos",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeFavoriteAlbums",
+              "Favorite Albums",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeFavoriteSongs",
+              "Favorite Songs",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeGenres",
+              "Genres",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeStudios",
+              "Studios",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypePlaylists",
+              "Playlists",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeArtists",
+              "Artists",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeAlbums",
+              "Albums",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeAudioPlaylists",
+              "Audio Playlists",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSinceYouWatched1",
+              "Since You Watched 1",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSinceYouWatched2",
+              "Since You Watched 2",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSinceYouWatched3",
+              "Since You Watched 3",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSinceYouWatched4",
+              "Since You Watched 4",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSinceYouWatched5",
+              "Since You Watched 5",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeRewatch",
+              "Rewatch",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeasonal",
+              "Seasonal",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrBrowse",
+              "Seerr Browse",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrRecentRequests",
+              "Seerr Recent Requests",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrRecentlyAdded",
+              "Seerr Recently Added",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrPopularMovies",
+              "Seerr Popular Movies",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrUpcomingMovies",
+              "Seerr Upcoming Movies",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrPopularSeries",
+              "Seerr Popular Series",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrUpcomingSeries",
+              "Seerr Upcoming Series",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrTrending",
+              "Seerr Trending",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrMovieGenres",
+              "Seerr Movie Genres",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrStudios",
+              "Seerr Studios",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrSeriesGenres",
+              "Seerr Series Genres",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrNetworks",
+              "Seerr Networks",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSeerrWatchlist",
+              "Seerr Watchlist",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeImdbTop250Movies",
+              "IMDB Top 250 Movies",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeImdbTop250Shows",
+              "IMDB Top 250 Shows",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeImdbMostPopularMovies",
+              "IMDB Most Popular Movies",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeImdbMostPopularShows",
+              "IMDB Most Popular Shows",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeImdbLowestRatedMovies",
+              "IMDB Lowest Rated Movies",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeImdbTopEnglishMovies",
+              "IMDB Top English Movies",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbPopularMovies",
+              "TMDB Popular Movies",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbTopRatedMovies",
+              "TMDB Top Rated Movies",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbNowPlayingMovies",
+              "TMDB Now Playing Movies",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbUpcomingMovies",
+              "TMDB Upcoming Movies",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbPopularTv",
+              "TMDB Popular TV",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbTopRatedTv",
+              "TMDB Top Rated TV",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbAiringTodayTv",
+              "TMDB Airing Today TV",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbOnTheAirTv",
+              "TMDB On The Air TV",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbTrendingMoviesDaily",
+              "TMDB Trending Movies (Daily)",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbTrendingMoviesWeekly",
+              "TMDB Trending Movies (Weekly)",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbTrendingTvDaily",
+              "TMDB Trending TV (Daily)",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbTrendingTvWeekly",
+              "TMDB Trending TV (Weekly)",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeTmdbTrendingAllWeekly",
+              "TMDB Trending All (Weekly)",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeRadarrUpcoming",
+              "Radarr Upcoming",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "homeImageTypeSonarrUpcoming",
+              "Sonarr Upcoming",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Home Row Ratings",
+          "fields": [
+            [
+              "homeRowsMdblistEnabled",
+              "Home Row MDBList Ratings",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "homeRowsTmdbEpisodeRatingsEnabled",
+              "Home Row TMDB Episode Ratings",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "homeRowsMdblistShowRatingNames",
+              "Home Row Rating Labels",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "homeRowsMdblistShowRatingBadges",
+              "Home Row Rating Badges",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Libraries",
+      "custom": "livetv",
+      "sections": [
+        {
+          "title": "Libraries",
+          "fields": [
+            [
+              "enableMultiServerLibraries",
+              "Enable Multi-Server Libraries",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mergeLibrariesByType",
+              "Merge Movie and TV Show Libraries",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showBookDiscoverTab",
+              "Show Book Library Discovery",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "bookFoldersAsSeries",
+              "Treat Book Folders as Series",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Library Pages",
+          "fields": [
+            [
+              "libraryStyle",
+              "Video library style",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "classic",
+                  "Classic"
+                ],
+                [
+                  "modern",
+                  "Modern"
+                ],
+                [
+                  "docked",
+                  "Docked"
+                ]
+              ]
+            ],
+            [
+              "bookLibraryStyle",
+              "Book library style",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "classic",
+                  "Classic"
+                ],
+                [
+                  "readingRoom",
+                  "Reading Room"
+                ],
+                [
+                  "bookstore",
+                  "Bookstore"
+                ]
+              ]
+            ],
+            [
+              "musicLibraryStyle",
+              "Music library style",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "classic",
+                  "Classic"
+                ],
+                [
+                  "quickAccess",
+                  "Quick Access"
+                ],
+                [
+                  "immersive",
+                  "Immersive"
+                ]
+              ]
+            ],
+            [
+              "groupItemsIntoCollections",
+              "Group Items into Collections",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showMediaDetailsOnLibraryPage",
+              "Show Media Details",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "libraryCardTitles",
+              "Titles Under Posters",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "useDetailedSubHeadings",
+              "Use Detailed Subheadings",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "hideBackdropsInLibraries",
+              "Hide Backdrops in Libraries",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "hideLibraryWatchProgress",
+              "Hide Watch Progress in Libraries",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "hideLibraryUnwatchedCount",
+              "Hide Unwatched Counts in Libraries",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "libraryPosterSize",
+              "Library Card Size",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "small",
+                  "Small"
+                ],
+                [
+                  "medium",
+                  "Medium"
+                ],
+                [
+                  "large",
+                  "Large"
+                ],
+                [
+                  "extraLarge",
+                  "Extra Large"
+                ]
+              ]
+            ],
+            [
+              "playlistPosterSize",
+              "Playlist Card Size",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "small",
+                  "Small"
+                ],
+                [
+                  "medium",
+                  "Medium"
+                ],
+                [
+                  "large",
+                  "Large"
+                ],
+                [
+                  "extraLarge",
+                  "Extra Large"
+                ]
+              ]
+            ],
+            [
+              "favoritesViewStyle",
+              "Favorites View",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "home",
+                  "Home Rows"
+                ],
+                [
+                  "library",
+                  "Library Grid"
+                ]
+              ]
+            ],
+            [
+              "allGenresImageType",
+              "Genres Page Image Type",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "defaultFavoritesFilter",
+              "Default Favorites Filter",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "all",
+                  "All"
+                ],
+                [
+                  "movies",
+                  "Movies"
+                ],
+                [
+                  "series",
+                  "TV Shows"
+                ],
+                [
+                  "episodes",
+                  "Episodes"
+                ],
+                [
+                  "people",
+                  "People"
+                ],
+                [
+                  "channels",
+                  "Live TV Channels"
+                ]
+              ]
+            ],
+            [
+              "playlistsGroupByType",
+              "Group Playlists by Type",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Music Library",
+          "fields": [
+            [
+              "displayAudioLatest",
+              "Latest Row",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "displayAudioLastPlayed",
+              "Recently Played Row",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "displayAudioFavorites",
+              "Favorites Row",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "displayAudioPlaylists",
+              "Playlists Row",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "displayAudioAlbumArtists",
+              "Album Artists Row",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "displayAudioArtists",
+              "Artists Row",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "displayAudioAlbums",
+              "Albums Row",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "audioSortOption",
+              "Music Sorting",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "name",
+                  "Name"
+                ],
+                [
+                  "release_year",
+                  "Release Year"
+                ],
+                [
+                  "date_added",
+                  "Date Added"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Live TV",
+          "fields": [
+            [
+              "liveTvChannelSortBy",
+              "Channel Sorting",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "number",
+                  "Channel Number"
+                ],
+                [
+                  "name",
+                  "Name"
+                ],
+                [
+                  "favoritesFirst",
+                  "Favorites First"
+                ]
+              ]
+            ],
+            [
+              "liveTvCategoryDisplay",
+              "Guide Categories",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "both",
+                  "Channel Groups and Program Categories"
+                ],
+                [
+                  "groups",
+                  "Channel Groups"
+                ],
+                [
+                  "programmes",
+                  "Program Categories"
+                ]
+              ]
+            ],
+            [
+              "epgMobileView",
+              "Guide View (mobile)",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "list",
+                  "List"
+                ],
+                [
+                  "grid",
+                  "Grid"
+                ]
+              ]
+            ],
+            [
+              "liveTvDirectPlayEnabled",
+              "Live TV Direct Play",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Details Page",
+      "sections": [
+        {
+          "title": "Layout",
+          "fields": [
+            [
+              "detailScreenStyle",
+              "Detail screen style",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "classic",
+                  "Classic"
+                ],
+                [
+                  "modern",
+                  "Modern"
+                ],
+                [
+                  "spotlight",
+                  "Spotlight"
+                ],
+                [
+                  "nouveau",
+                  "Nouveau"
+                ],
+                [
+                  "minimalist",
+                  "Minimalist"
+                ],
+                [
+                  "stage",
+                  "Stage"
+                ],
+                [
+                  "premiere",
+                  "Premiere"
+                ],
+                [
+                  "quickLook",
+                  "Quick Look"
+                ],
+                [
+                  "frost",
+                  "Frost"
+                ]
+              ]
+            ],
+            [
+              "personalRatingStyle",
+              "Personal Rating Style",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "thumbs",
+                  "Thumbs"
+                ],
+                [
+                  "stars",
+                  "Stars"
+                ],
+                [
+                  "numeric",
+                  "Numeric"
+                ]
+              ]
+            ],
+            [
+              "detailButtonsMaxVisible",
+              "Max Visible Action Buttons",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "3",
+                  "3"
+                ],
+                [
+                  "4",
+                  "4"
+                ],
+                [
+                  "5",
+                  "5"
+                ],
+                [
+                  "6",
+                  "6"
+                ],
+                [
+                  "8",
+                  "8"
+                ],
+                [
+                  "10",
+                  "10"
+                ]
+              ]
+            ],
+            [
+              "detailsBackdropOpacity",
+              "Details Backdrop Opacity",
+              "pct",
+              [
+                0,
+                100,
+                5,
+                100,
+                "%"
+              ]
+            ],
+            [
+              "detailsBackdropBlur",
+              "Details Screen Blur",
+              "pct",
+              [
+                0,
+                25,
+                1,
+                0,
+                ""
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Content",
+          "fields": [
+            [
+              "detailExpandedTabs",
+              "Expanded Tabs",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "detailShowTechnicalDetails",
+              "Show Technical Details",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "detailTrailersExternal",
+              "Open Trailers Externally",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "hideDetailsMediaDescription",
+              "Hide Description",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "detailUseSeriesThumbnails",
+              "Use Series Thumbnails for Episodes",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Recommendations",
+          "fields": [
+            [
+              "recommendationSystemSource",
+              "Recommendation System",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "local",
+                  "Moonfin"
+                ],
+                [
+                  "online",
+                  "TMDB"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Ratings",
+          "fields": [
+            [
+              "mdblistEnabled",
+              "MDBList Ratings",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "tmdbEpisodeRatingsEnabled",
+              "TMDB Episode Ratings",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mdblistShowRatingNames",
+              "Show Rating Labels",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mdblistShowRatingBadges",
+              "Show MDBList Rating Badges",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Theme Music",
+          "fields": [
+            [
+              "themeMusicEnabled",
+              "Theme Music",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "themeMusicOnHomeRows",
+              "Play Theme Music on Home Rows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "themeMusicLoop",
+              "Loop Theme Music",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "themeMusicVolume",
+              "Theme Music Volume",
+              "pct",
+              [
+                0,
+                100,
+                5,
+                100,
+                "%"
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Person Pages",
+          "fields": [
+            [
+              "personPageGroupItems",
+              "Group Person Page by Type",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "personPageSortOption",
+              "Person Page Sort",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "alphabetical",
+                  "Alphabetical"
+                ],
+                [
+                  "releaseDateDesc",
+                  "Newest First"
+                ],
+                [
+                  "releaseDateAsc",
+                  "Oldest First"
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Playback",
+      "sections": [
+        {
+          "title": "Player",
+          "fields": [
+            [
+              "resumeSubtractDuration",
+              "Resume Rewind",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "0",
+                  "Disabled"
+                ],
+                [
+                  "5",
+                  "5 seconds"
+                ],
+                [
+                  "10",
+                  "10 seconds"
+                ],
+                [
+                  "15",
+                  "15 seconds"
+                ],
+                [
+                  "30",
+                  "30 seconds"
+                ]
+              ]
+            ],
+            [
+              "unpauseRewindDuration",
+              "Unpause Rewind",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "0",
+                  "Disabled"
+                ],
+                [
+                  "5000",
+                  "5 seconds"
+                ],
+                [
+                  "10000",
+                  "10 seconds"
+                ],
+                [
+                  "15000",
+                  "15 seconds"
+                ],
+                [
+                  "30000",
+                  "30 seconds"
+                ]
+              ]
+            ],
+            [
+              "skipBackLength",
+              "Skip Back Length",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "5000",
+                  "5 seconds"
+                ],
+                [
+                  "10000",
+                  "10 seconds"
+                ],
+                [
+                  "15000",
+                  "15 seconds"
+                ],
+                [
+                  "30000",
+                  "30 seconds"
+                ]
+              ]
+            ],
+            [
+              "skipForwardLength",
+              "Skip Forward Length",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "5000",
+                  "5 seconds"
+                ],
+                [
+                  "10000",
+                  "10 seconds"
+                ],
+                [
+                  "15000",
+                  "15 seconds"
+                ],
+                [
+                  "30000",
+                  "30 seconds"
+                ]
+              ]
+            ],
+            [
+              "controlsHideDelay",
+              "Hide Controls After",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "1000",
+                  "1 second"
+                ],
+                [
+                  "3000",
+                  "3 seconds"
+                ],
+                [
+                  "5000",
+                  "5 seconds"
+                ]
+              ]
+            ],
+            [
+              "hdrControlsDimming",
+              "Dim Controls in HDR",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "0",
+                  "Off"
+                ],
+                [
+                  "10",
+                  "10%"
+                ],
+                [
+                  "20",
+                  "20%"
+                ],
+                [
+                  "30",
+                  "30%"
+                ],
+                [
+                  "40",
+                  "40%"
+                ],
+                [
+                  "50",
+                  "50%"
+                ],
+                [
+                  "60",
+                  "60%"
+                ],
+                [
+                  "70",
+                  "70%"
+                ]
+              ]
+            ],
+            [
+              "playerZoomMode",
+              "Video Zoom Mode",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "fit",
+                  "Fit"
+                ],
+                [
+                  "fill",
+                  "Fill"
+                ],
+                [
+                  "stretch",
+                  "Stretch"
+                ]
+              ]
+            ],
+            [
+              "maxBitrate",
+              "Max Streaming Bitrate (Mbps)",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "120",
+                  "120 Mbps"
+                ],
+                [
+                  "80",
+                  "80 Mbps"
+                ],
+                [
+                  "40",
+                  "40 Mbps"
+                ],
+                [
+                  "20",
+                  "20 Mbps"
+                ],
+                [
+                  "10",
+                  "10 Mbps"
+                ],
+                [
+                  "5",
+                  "5 Mbps"
+                ]
+              ]
+            ],
+            [
+              "maxVideoResolution",
+              "Max Video Resolution",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "2160p",
+                  "4K (2160p)"
+                ],
+                [
+                  "1080p",
+                  "1080p"
+                ],
+                [
+                  "720p",
+                  "720p"
+                ],
+                [
+                  "480p",
+                  "480p"
+                ]
+              ]
+            ],
+            [
+              "showDescriptionOnPause",
+              "Show Description on Pause",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "osdLockEnabled",
+              "Enable OSD Screen Lock",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showChapterMarkers",
+              "Show Chapter Markers",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mediaQueuingEnabled",
+              "Enable Media Queuing",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "resumeLastQueueOnPlay",
+              "Resume Last Queue on Play",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Audio",
+          "fields": [
+            [
+              "preferDefaultAudioTrack",
+              "Prefer Default Audio Track",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "preferAudioDescription",
+              "Prefer Audio Description",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "audioNightMode",
+              "Night Mode (Dynamic Range Compression)",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Subtitles",
+          "fields": [
+            [
+              "subtitleMode",
+              "Subtitle Mode",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "flagged",
+                  "Flagged"
+                ],
+                [
+                  "always",
+                  "Always"
+                ],
+                [
+                  "foreign",
+                  "Foreign"
+                ],
+                [
+                  "forced",
+                  "Forced"
+                ],
+                [
+                  "none",
+                  "None"
+                ]
+              ]
+            ],
+            [
+              "preferSdhSubtitles",
+              "Prefer SDH Subtitles",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "preferTextSubtitles",
+              "Prefer Text Subtitles",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "preferExternalSubtitles",
+              "Prefer External Subtitles",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "pgsDirectPlay",
+              "Direct Play PGS Subtitles",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "assDirectPlay",
+              "Direct Play ASS/SSA Subtitles",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Segments",
+          "fields": [
+            [
+              "mediaSegmentCountdown",
+              "Skip Button Countdown",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "progressBar",
+                  "Progress bar"
+                ],
+                [
+                  "timer",
+                  "Timer"
+                ],
+                [
+                  "both",
+                  "Both"
+                ],
+                [
+                  "none",
+                  "None"
+                ]
+              ]
+            ],
+            [
+              "mediaSegmentAutoHide",
+              "Hide Skip Button After",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "s5",
+                  "5 seconds"
+                ],
+                [
+                  "s10",
+                  "10 seconds"
+                ],
+                [
+                  "off",
+                  "Never"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Pre-roll",
+          "fields": [
+            [
+              "cinemaModeEnabled",
+              "Cinema Mode",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "cinemaModeEpisodesEnabled",
+              "Cinema Mode for Episodes",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "cinemaModeSkipEnabled",
+              "Cinema Mode Skip Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Autoplay",
+          "fields": [
+            [
+              "autoplayNextEpisode",
+              "Autoplay Next Episode",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "nextUpTimeout",
+              "Next Up Timeout",
+              "num",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "5000",
+                  "5 seconds"
+                ],
+                [
+                  "7000",
+                  "7 seconds"
+                ],
+                [
+                  "10000",
+                  "10 seconds"
+                ],
+                [
+                  "15000",
+                  "15 seconds"
+                ],
+                [
+                  "30000",
+                  "30 seconds"
+                ]
+              ]
+            ],
+            [
+              "replaceSkipOutroWithNextUp",
+              "Replace Skip Outro with Next Up",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "stillWatchingBehavior",
+              "Still Watching Prompt",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "disabled",
+                  "Off"
+                ],
+                [
+                  "short_",
+                  "After 2 episodes"
+                ],
+                [
+                  "medium",
+                  "After 3 episodes"
+                ],
+                [
+                  "long_",
+                  "After 5 episodes"
+                ],
+                [
+                  "veryLong",
+                  "After 8 episodes"
+                ]
+              ]
+            ],
+            [
+              "nextUpBehavior",
+              "Next Up Behavior",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "default",
+                  "Default"
+                ],
+                [
+                  "legacy",
+                  "Legacy"
+                ],
+                [
+                  "disabled",
+                  "Disabled"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Watch Parties",
+          "fields": [
+            [
+              "syncPlayEnabled",
+              "Watch Parties",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "watchPartyService",
+              "Start Parties With",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "moonbase",
+                  "Watch Party (Moonbase)"
+                ],
+                [
+                  "syncplay",
+                  "SyncPlay"
+                ]
+              ]
+            ],
+            [
+              "watchPartyChatOverlay",
+              "Show Chat Over the Video",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "watchPartyAlerts",
+              "Party Alerts",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Integrations",
+      "sections": [
+        {
+          "title": "External Sources",
+          "fields": [
+            [
+              "imdbRowsSortOrder",
+              "IMDb Rows Sort Direction",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "ascending",
+                  "Ascending"
+                ],
+                [
+                  "descending",
+                  "Descending"
+                ]
+              ]
+            ],
+            [
+              "tmdbRowsSortOrder",
+              "TMDB Rows Sort Direction",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "ascending",
+                  "Ascending"
+                ],
+                [
+                  "descending",
+                  "Descending"
+                ]
+              ]
+            ],
+            [
+              "seasonalRowCountry",
+              "Seasonal Row Country",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "auto",
+                  "Automatic"
+                ],
+                [
+                  "US",
+                  "United States"
+                ],
+                [
+                  "CA",
+                  "Canada"
+                ],
+                [
+                  "other",
+                  "Other"
+                ]
+              ]
+            ],
+            [
+              "seasonalRowAllYear",
+              "Seasonal Row All Year",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "On"
+                ],
+                [
+                  "false",
+                  "Off"
+                ]
+              ]
+            ],
+            [
+              "mergeRadarrSonarrCalendars",
+              "Merge Radarr and Sonarr Calendars",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "radarrCalendarShowCinema",
+              "Radarr: Show Cinema Releases",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "radarrCalendarShowDigital",
+              "Radarr: Show Digital Releases",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "radarrCalendarShowPhysical",
+              "Radarr: Show Physical Releases",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "radarrCalendarShowDate",
+              "Radarr: Show Release Date",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "radarrCalendarHideDownloaded",
+              "Radarr: Hide Movies Already on the Server",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "sonarrCalendarShowDate",
+              "Sonarr: Show Air Date",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "sonarrCalendarShowEpisodeInfo",
+              "Sonarr: Show Episode Info",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "sonarrCalendarHideDownloaded",
+              "Sonarr: Hide Episodes Already on the Server",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "mediaTypeBadgeBehavior",
+              "Media Type Badges",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "always",
+                  "Always"
+                ],
+                [
+                  "mixedRowsOnly",
+                  "Mixed Rows Only"
+                ],
+                [
+                  "never",
+                  "Never"
+                ]
+              ]
+            ],
+            [
+              "enableRadarrCalendar",
+              "Enable Radarr Calendar",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "enableSonarrCalendar",
+              "Enable Sonarr Calendar",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Seerr",
+          "fields": [
+            [
+              "seerrBlockNsfw",
+              "Seerr Block NSFW",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "seerrShowMissingCollectionItems",
+              "Show Missing Collection Items",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showSeerrAvailabilityBadges",
+              "Show Seerr Availability Badges",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "seerrBadgeStyle",
+              "Seerr Badge Style",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "badge",
+                  "Badge"
+                ],
+                [
+                  "banner",
+                  "Banner"
+                ]
+              ]
+            ],
+            [
+              "seerrRowsSortOrder",
+              "Seerr Rows Sort Direction",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "ascending",
+                  "Ascending"
+                ],
+                [
+                  "descending",
+                  "Descending"
+                ]
+              ]
+            ]
+          ]
+        },
+        {
+          "title": "Calendar",
+          "fields": [
+            [
+              "calendarStyle",
+              "Calendar Style",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "agenda",
+                  "Agenda"
+                ],
+                [
+                  "countdown",
+                  "Countdown"
+                ]
+              ]
+            ],
+            [
+              "calendarWeekStart",
+              "Week Starts On",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "locale",
+                  "Follow the Language"
+                ],
+                [
+                  "sunday",
+                  "Sunday"
+                ],
+                [
+                  "monday",
+                  "Monday"
+                ]
+              ]
+            ],
+            [
+              "calendarScope",
+              "What the Calendar Shows",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "everything",
+                  "Everything"
+                ],
+                [
+                  "myShows",
+                  "My Shows"
+                ]
+              ]
+            ],
+            [
+              "calendarShowEpisodes",
+              "Show Episodes",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "calendarShowMovies",
+              "Show Movies",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "calendarIncludeUnmonitored",
+              "Include Unmonitored",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "calendarShowSpecials",
+              "Show Specials",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "calendarShowBadges",
+              "Show Badges",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "calendarColorBy",
+              "Color By",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "type",
+                  "Type"
+                ],
+                [
+                  "status",
+                  "Status"
+                ]
+              ]
+            ],
+            [
+              "calendarImageType",
+              "Calendar Image Type",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "poster",
+                  "Poster"
+                ],
+                [
+                  "thumb",
+                  "Thumbnail"
+                ]
+              ]
+            ],
+            [
+              "calendarSpoilerSafe",
+              "Spoiler Safe",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "calendarSelectAction",
+              "When a Title Is Picked",
+              "sel",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "details",
+                  "Open Details"
+                ],
+                [
+                  "play",
+                  "Play"
+                ]
+              ]
+            ],
+            [
+              "calendarRequestButton",
+              "Show Request Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "calendarReminders",
+              "Show Remind Me Button",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "calendarRowSeeAll",
+              "See All on Upcoming Rows",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ],
+            [
+              "showNextAirDate",
+              "Show Next Air Date",
+              "yn",
+              [
+                [
+                  "",
+                  "Not set (user decides)"
+                ],
+                [
+                  "true",
+                  "Yes"
+                ],
+                [
+                  "false",
+                  "No"
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

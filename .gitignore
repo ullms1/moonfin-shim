@@ -1,0 +1,23 @@
+# Byte-compiled / cache
+__pycache__/
+*.pyc
+
+# Local data directory and backups
+data/
+backups/
+
+# Secrets
+.env
+
+# Database files
+*.db
+*.db-wal
+*.db-shm
+
+# Ignore all JSON files EXCEPT admin_schema.json
+*.json
+!admin_schema.json
+
+*.pkl
+*.txt
+*.tar.gz

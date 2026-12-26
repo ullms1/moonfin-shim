@@ -1,0 +1,25 @@
+# Git tracking
+.git
+.gitignore
+
+# Byte-compiled / cache
+__pycache__/
+*.pyc
+
+# Local data directory (will be mounted via volume instead)
+data/
+
+# Secrets
+.env
+
+# Database files
+*.db
+*.db-wal
+*.db-shm
+
+# Ignore all JSON files EXCEPT admin_schema.json
+*.json
+!admin_schema.json
+
+*.pkl
+*.txtbackups/
