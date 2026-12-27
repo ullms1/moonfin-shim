@@ -66,7 +66,17 @@ DEFAULT_GLOBAL_CONFIG = {
         "screensaverEnabled": True, "screensaverTimeout": "m5", "use24HourClock": False,
         "updateNotificationsEnabled": True, "mediaBarEnabled": False,
         "mergeContinueWatchingNextUp": True, "autoplayNextEpisode": True,
-        "showPosterLabels": True, "libraryCardTitles": True
+        "showPosterLabels": True, "libraryCardTitles": True,
+        "homeSections": [
+            {"id": "resume", "type": "resume", "title": "Continue Watching", "enabled": True, "order": 0},
+            {"id": "smalllibrarytiles", "type": "smalllibrarytiles", "title": "My Media", "enabled": True, "order": 1},
+            {"id": "favoriteseries", "type": "favoriteseries", "title": "Favorite Series", "enabled": True, "order": 2},
+            {"id": "tmdb_popular_tv", "type": "tmdb_popular_tv", "title": "Popular Shows (TMDB)", "enabled": True, "order": 3},
+            {"id": "tmdb_popular_movies", "type": "tmdb_popular_movies", "title": "Popular Movies (TMDB)", "enabled": True, "order": 4}
+        ],
+        "homeRowOrder": [
+            "resume", "smalllibrarytiles", "favoriteseries", "tmdb_popular_tv", "tmdb_popular_movies"
+        ]
     }
 }
 

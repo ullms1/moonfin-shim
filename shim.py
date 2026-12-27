@@ -2417,7 +2417,11 @@ def attach_user_data(user_id: str, item: dict) -> dict:
     return copy_item
 
 async def prewarm_channel_logos(items: list):
-    sem = asyncio.Semaphore(12)
+    if not items:
+        return
+    # Gentle prewarm: Cap to first 25 channels and use worker thread for disk writes to prevent event loop freeze
+    items = items[:25]
+    sem = asyncio.Semaphore(4)
     async def fetch_one(it):
         url = it.get("_LogoUrl")
         iid = it.get("Id", "")
@@ -2432,8 +2436,11 @@ async def prewarm_channel_logos(items: list):
             try:
                 r = await _IMG_CLIENT.get(url)
                 if r.status_code == 200 and r.content:
-                    open(cfile, "wb").write(r.content)
-                    open(mfile, "w").write(r.headers.get("content-type", "image/png"))
+                    def _write_sync():
+                        with open(cfile, "wb") as f1, open(mfile, "w") as f2:
+                            f1.write(r.content)
+                            f2.write(r.headers.get("content-type", "image/png"))
+                    await asyncio.to_thread(_write_sync)
             except Exception:
                 pass
     await asyncio.gather(*(fetch_one(x) for x in items))
