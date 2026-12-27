@@ -1542,14 +1542,14 @@ async def fetch_dispatcharr_channels(session: dict):
     uname = session["username"]
     now_ts = time.time()
     cached = CHANNEL_CACHE.get(uname)
-    if cached and cached.get("has_epg"):
-        if (now_ts - cached["ts"]) > 1800:
+    if cached and cached.get("items"):
+        if (now_ts - cached.get("ts", 0)) > 1800:
             asyncio.create_task(_refresh_channels_bg(session))
-        return cached["items"], cached["epg_map"], cached["prog_by_id"]
+        return cached["items"], cached.get("epg_map") or {}, cached.get("prog_by_id") or {}
     async with _CHAN_LOCK:
         cached = CHANNEL_CACHE.get(uname)
-        if cached and cached.get("has_epg"):
-            return cached["items"], cached["epg_map"], cached["prog_by_id"]
+        if cached and cached.get("items"):
+            return cached["items"], cached.get("epg_map") or {}, cached.get("prog_by_id") or {}
         return await _build_dispatcharr_channels(session)
 
 async def _build_dispatcharr_channels(session: dict):
@@ -1730,6 +1730,10 @@ async def _build_dispatcharr_channels(session: dict):
     app.state.cg_resp_cache = {}
     app.state.livetv_resp_cache = {}
     app.state.chan_list_dict = None
+    try:
+        _save_ram_snapshot_sync()
+    except Exception:
+        pass
     asyncio.create_task(prewarm_channel_logos(items))
     return items, epg_map, prog_by_id
 
