@@ -2287,9 +2287,9 @@ def _apply_episode_unplayed_badges(user_id: str, ep_list: list) -> list:
 
 _UNPLAYED_MEM_CACHE = {"ts": 0.0, "ep_ids_by_ser": {}, "ser_by_ep": {}, "played_by_user": {}}
 
-def _get_series_unplayed_count(user_id: str, series_id: str) -> int:
+def _get_series_counts(user_id: str, series_id: str) -> tuple[int, int]:
     if not user_id or not series_id:
-        return 0
+        return (0, 0)
     try:
         now_t = time.time()
         if now_t - _UNPLAYED_MEM_CACHE["ts"] > 120 or not _UNPLAYED_MEM_CACHE["ep_ids_by_ser"]:
@@ -2323,6 +2323,10 @@ def _get_series_unplayed_count(user_id: str, series_id: str) -> int:
         return (max(0, len(ep_set - pl_ids)), len(ep_set))
     except Exception:
         return 0
+
+def _get_series_unplayed_count(user_id: str, series_id: str) -> int:
+    res = _get_series_counts(user_id, series_id)
+    return res[0] if isinstance(res, tuple) else (res or 0)
 
 def attach_user_data(user_id: str, item: dict) -> dict:
     copy_item = dict(item)
@@ -2360,8 +2364,7 @@ def attach_user_data(user_id: str, item: dict) -> dict:
 
     itype = copy_item.get("Type")
     if itype == "Series" and iid:
-        unp_res = _get_series_unplayed_count(user_id, iid)
-        unp_c, tot_c = unp_res if isinstance(unp_res, tuple) else (unp_res, 0)
+        unp_c, tot_c = _get_series_counts(user_id, iid)
         ud["UnplayedItemCount"] = max(0, unp_c)
         if tot_c > 0 and unp_c == 0:
             ud["Played"] = True
