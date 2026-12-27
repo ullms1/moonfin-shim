@@ -1300,10 +1300,162 @@ async def moonfin_tmdb_proxy(request: Request, subpath: str):
             _TMDB_CACHE[cache_key] = {"ts": now, "data": data}
         return JSONResponse(status_code=r.status_code, content=data)
 
+async def _match_tmdb_to_library(uid: str, tmdb_id: str, mtype: str = "movie") -> tuple[str, dict]:
+    tid_s = str(tmdb_id).strip()
+    target_type = "Movie" if mtype == "movie" else "Series"
+    tmdb_ep = f"movie/{tid_s}" if mtype == "movie" else f"tv/{tid_s}"
+    tmdb_data = await _tmdb_get(tmdb_ep)
+    if not isinstance(tmdb_data, dict):
+        tmdb_data = {"id": int(tid_s) if tid_s.isdigit() else 0}
+
+    match_id = None
+    with db.get_conn() as conn:
+        _ensure_tmdb_index(conn)
+        r = conn.execute("SELECT item_id FROM tmdb_index WHERE user_id=? AND tmdb_id=? LIMIT 1", (uid, tid_s)).fetchone()
+        if r and r[0]:
+            match_id = r[0]
+
+        if not match_id:
+            r = conn.execute(
+                "SELECT id FROM items WHERE user_id=? AND type=? AND (data_json LIKE ? OR data_json LIKE ?) LIMIT 1",
+                (uid, target_type, f'%"Tmdb": "{tid_s}"%', f'%"Tmdb": {tid_s}%')
+            ).fetchone()
+            if r and r[0]:
+                match_id = r[0]
+
+        if not match_id and (tmdb_data.get("title") or tmdb_data.get("name")):
+            t_title = _norm_title_str(tmdb_data.get("title") or tmdb_data.get("name") or "")
+            t_rel = tmdb_data.get("release_date") or tmdb_data.get("first_air_date") or ""
+            t_year = int(t_rel[:4]) if len(t_rel) >= 4 and t_rel[:4].isdigit() else None
+            
+            rows = conn.execute("SELECT id, name, year FROM items WHERE user_id=? AND type=?", (uid, target_type)).fetchall()
+            for iid, iname, iyear in rows:
+                if _norm_title_str(iname) == t_title:
+                    if t_year is None or iyear is None or abs(int(iyear) - t_year) <= 1:
+                        match_id = iid
+                        break
+
+        if match_id:
+            conn.execute("INSERT OR REPLACE INTO tmdb_index (user_id, tmdb_id, item_id) VALUES (?, ?, ?)", (uid, tid_s, match_id))
+            conn.commit()
+
+    return match_id, tmdb_data
+
 @app.get("/Moonfin/Seerr/Config")
 @app.get("/Moonfin/Seerr/Status")
 async def moonfin_seerr():
-    return {"enabled": False, "connected": False}
+    return {"enabled": True, "connected": True, "version": "1.0.0"}
+
+@app.get("/Moonfin/Seerr/Api/settings/public")
+async def moonfin_seerr_settings():
+    return {"initialized": True, "applicationTitle": "Overseerr", "localLogin": True}
+
+@app.get("/Moonfin/Seerr/Api/auth/me")
+@app.post("/Moonfin/Seerr/Login")
+@app.post("/Moonfin/Seerr/Api/auth/login")
+async def moonfin_seerr_auth_me():
+    return {
+        "id": 1,
+        "email": "admin@moonfin.local",
+        "username": "admin",
+        "userType": 1,
+        "permissions": 2097151,
+        "avatar": "",
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+    }
+
+@app.get("/Moonfin/Seerr/Api/movie/{tmdb_id}")
+async def moonfin_seerr_movie(request: Request, tmdb_id: int):
+    session = get_session(request)
+    uid = session.get("user_id", "")
+    match_id, tmdb_data = await _match_tmdb_to_library(uid, str(tmdb_id), "movie")
+    out = dict(tmdb_data)
+    out["mediaInfo"] = {
+        "id": tmdb_id,
+        "tmdbId": tmdb_id,
+        "status": 5 if match_id else 1,
+        "mediaType": "movie",
+        "jellyfinMediaId": match_id,
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+    }
+    return out
+
+@app.get("/Moonfin/Seerr/Api/tv/{tmdb_id}")
+async def moonfin_seerr_tv(request: Request, tmdb_id: int):
+    session = get_session(request)
+    uid = session.get("user_id", "")
+    match_id, tmdb_data = await _match_tmdb_to_library(uid, str(tmdb_id), "tv")
+    out = dict(tmdb_data)
+    out["mediaInfo"] = {
+        "id": tmdb_id,
+        "tmdbId": tmdb_id,
+        "status": 5 if match_id else 1,
+        "mediaType": "tv",
+        "jellyfinMediaId": match_id,
+        "createdAt": "2024-01-01T00:00:00.000Z",
+        "updatedAt": "2024-01-01T00:00:00.000Z"
+    }
+    return out
+
+@app.get("/Moonfin/Seerr/Api/search")
+async def moonfin_seerr_search(request: Request, query: str = Query(default=""), page: int = Query(default=1)):
+    session = get_session(request)
+    uid = session.get("user_id", "")
+    q = query.strip()
+    if q.isdigit():
+        mid, data = await _match_tmdb_to_library(uid, q, "movie")
+        if not mid:
+            mid, data = await _match_tmdb_to_library(uid, q, "tv")
+        if data:
+            data_copy = dict(data)
+            data_copy["mediaInfo"] = {
+                "id": int(q),
+                "tmdbId": int(q),
+                "status": 5 if mid else 1,
+                "jellyfinMediaId": mid,
+                "createdAt": "2024-01-01T00:00:00.000Z",
+                "updatedAt": "2024-01-01T00:00:00.000Z"
+            }
+            return {"page": 1, "totalPages": 1, "totalResults": 1, "results": [data_copy]}
+        return {"page": 1, "totalPages": 0, "totalResults": 0, "results": []}
+
+    norm_q = _norm_title_str(q)
+    results = []
+    with db.get_conn() as conn:
+        _ensure_tmdb_index(conn)
+        rows = conn.execute(
+            "SELECT id, type, name, year, data_json FROM items WHERE user_id=? AND type IN ('Movie', 'Series')",
+            (uid,)
+        ).fetchall()
+        for iid, itype, iname, iyear, dj_str in rows:
+            if _norm_title_str(iname) == norm_q:
+                t_row = conn.execute("SELECT tmdb_id FROM tmdb_index WHERE user_id=? AND item_id=? LIMIT 1", (uid, iid)).fetchone()
+                tid = t_row[0] if t_row and t_row[0] else ""
+                if not tid:
+                    dj = json.loads(dj_str) if dj_str else {}
+                    tid = (dj.get("ProviderIds") or {}).get("Tmdb") or ""
+                
+                tid_int = int(tid) if str(tid).isdigit() else 0
+                mtype = "movie" if itype == "Movie" else "tv"
+                results.append({
+                    "id": tid_int,
+                    "mediaType": mtype,
+                    "title": iname,
+                    "name": iname,
+                    "releaseDate": f"{iyear}-01-01" if iyear else "",
+                    "mediaInfo": {
+                        "id": tid_int,
+                        "tmdbId": tid_int,
+                        "status": 5,
+                        "mediaType": mtype,
+                        "jellyfinMediaId": iid,
+                        "createdAt": "2024-01-01T00:00:00.000Z",
+                        "updatedAt": "2024-01-01T00:00:00.000Z"
+                    }
+                })
+    return {"page": page, "totalPages": 1, "totalResults": len(results), "results": results}
 
 @app.get("/Moonfin/AnimeMarkers/Items")
 @app.get("/Moonfin/PosterBadges/Items")
@@ -3680,6 +3832,15 @@ def _attach_episode_chapters(session: dict, uid: str, ep_item: dict) -> dict:
 async def get_single_item(request: Request, item_id: str, user_id: str = ""):
     session = get_session(request)
     uid = session["user_id"]
+
+    # Auto-resolve TMDB IDs to in-library items
+    if item_id.startswith("tmdb_") or (item_id.isdigit() and len(item_id) >= 4):
+        clean_tid = re.sub(r"^tmdb_(?:movie_|tv_)?", "", item_id)
+        local_match, _ = await _match_tmdb_to_library(uid, clean_tid, "movie")
+        if not local_match:
+            local_match, _ = await _match_tmdb_to_library(uid, clean_tid, "tv")
+        if local_match:
+            item_id = local_match
 
     if item_id.startswith("rec_"):
         rec_obj = await dvr.get_single_recording(request, item_id)
