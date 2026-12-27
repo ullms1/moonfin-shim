@@ -2312,7 +2312,7 @@ def _get_series_unplayed_count(user_id: str, series_id: str) -> int:
             _UNPLAYED_MEM_CACHE["ts"] = now_t
         ep_set = _UNPLAYED_MEM_CACHE["ep_ids_by_ser"].get(series_id)
         if not ep_set:
-            return 0
+            return (0, 0)
         p_cache = _UNPLAYED_MEM_CACHE["played_by_user"]
         if user_id not in p_cache or now_t - p_cache[user_id][0] > 15:
             with db.get_conn() as conn:
@@ -2320,7 +2320,7 @@ def _get_series_unplayed_count(user_id: str, series_id: str) -> int:
             p_cache[user_id] = (now_t, pl_ids)
         else:
             pl_ids = p_cache[user_id][1]
-        return max(0, len(ep_set - pl_ids))
+        return (max(0, len(ep_set - pl_ids)), len(ep_set))
     except Exception:
         return 0
 
@@ -2360,13 +2360,14 @@ def attach_user_data(user_id: str, item: dict) -> dict:
 
     itype = copy_item.get("Type")
     if itype == "Series" and iid:
-        unp_c = _get_series_unplayed_count(user_id, iid)
+        unp_res = _get_series_unplayed_count(user_id, iid)
+        unp_c, tot_c = unp_res if isinstance(unp_res, tuple) else (unp_res, 0)
         ud["UnplayedItemCount"] = max(0, unp_c)
-        if unp_c == 0:
+        if tot_c > 0 and unp_c == 0:
             ud["Played"] = True
         else:
             ud["Played"] = False
-            if copy_item.get("ImageTags") and "Primary" in copy_item["ImageTags"]:
+            if unp_c > 0 and copy_item.get("ImageTags") and "Primary" in copy_item["ImageTags"]:
                 copy_item["ImageTags"] = dict(copy_item["ImageTags"])
                 copy_item["ImageTags"]["Primary"] = f"unp_{unp_c}"
     elif itype == "Season" and iid:
@@ -5924,7 +5925,14 @@ async def force_full_dispatcharr_sync():
     sessions = load_json(SESSIONS_FILE)
     sess = next(iter(sessions.values()), None) if isinstance(sessions, dict) else None
     if not sess:
-        return {"ok": False, "detail": "No active session"}
+        g_cfg = admin_ui.load_json(admin_ui.ADMIN_CONFIG_FILE, admin_ui.DEFAULT_GLOBAL_CONFIG)
+        u = (g_cfg.get("dispatcharrUser") or os.getenv("DISPATCHARR_USER") or "").strip()
+        p = (g_cfg.get("dispatcharrPass") or os.getenv("DISPATCHARR_PASS") or "").strip()
+        if u and p:
+            sess = {"user_id": "563a127d-87fe-5d90-bc5e-a719a2965f50", "username": u, "password": p}
+            save_json(SESSIONS_FILE, {"admin_bootstrap_session": sess})
+    if not sess:
+        return {"ok": False, "detail": "No active session. Please enter Dispatcharr Username & Password in Admin UI."}
     uname, uid = sess["username"], sess["user_id"]
     meta_by_key, mov_ws_snap, ep_ws_snap = {}, [], []
     with db.get_conn() as conn:
