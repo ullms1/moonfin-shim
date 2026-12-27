@@ -1421,10 +1421,61 @@ async def get_livetv_info(request: Request):
         "EnabledUsers": [session["user_id"]]
     }
 
+_EPG_FETCH_TASK = None
+
+def _save_epg_disk_gz(by_epg, ts):
+    import gzip
+    gz_tmp = "/data/epg_cache.json.gz.tmp"
+    gz_final = "/data/epg_cache.json.gz"
+    try:
+        with gzip.open(gz_tmp, "wt", encoding="utf-8") as f:
+            json.dump({"ts": ts, "by_epg_id": by_epg}, f)
+        os.replace(gz_tmp, gz_final)
+        if os.path.exists("/data/epg_cache.json"):
+            try: os.remove("/data/epg_cache.json")
+            except Exception: pass
+    except Exception as e:
+        print("[EPG GZ SAVE ERR]", e)
+
+async def _bg_epg_refresh(session: dict):
+    global _EPG_FETCH_TASK
+    try:
+        await _do_fetch_xmltv_epg(session)
+    finally:
+        _EPG_FETCH_TASK = None
+
 async def fetch_xmltv_epg(session: dict):
+    global _EPG_FETCH_TASK
     now_ts = time.time()
-    if EPG_CACHE["by_epg_id"] and (now_ts - EPG_CACHE["ts"]) < 300:
+    # 1. Fresh in RAM (< 4 hours) -> return immediately
+    if EPG_CACHE["by_epg_id"] and (now_ts - EPG_CACHE["ts"]) < 14400:
         return EPG_CACHE["by_epg_id"]
+
+    # 2. Stale in RAM (>= 4 hours) -> return immediately, refresh in background
+    if EPG_CACHE["by_epg_id"]:
+        if _EPG_FETCH_TASK is None or _EPG_FETCH_TASK.done():
+            _EPG_FETCH_TASK = asyncio.create_task(_bg_epg_refresh(session))
+        return EPG_CACHE["by_epg_id"]
+
+    # 3. Cold RAM -> check disk (.gz or .json)
+    if os.path.exists("/data/epg_cache.json.gz"):
+        try:
+            import gzip
+            with gzip.open("/data/epg_cache.json.gz", "rt", encoding="utf-8") as f:
+                d = json.load(f)
+                if isinstance(d, dict) and d.get("by_epg_id"):
+                    EPG_CACHE["ts"] = float(d.get("ts") or now_ts)
+                    EPG_CACHE["by_epg_id"] = d["by_epg_id"]
+                    if (now_ts - EPG_CACHE["ts"]) >= 14400:
+                        _EPG_FETCH_TASK = asyncio.create_task(_bg_epg_refresh(session))
+                    return EPG_CACHE["by_epg_id"]
+        except Exception:
+            pass
+
+    return await _do_fetch_xmltv_epg(session)
+
+async def _do_fetch_xmltv_epg(session: dict):
+    now_ts = time.time()
 
     by_epg = {}
     try:
@@ -1469,8 +1520,10 @@ async def fetch_xmltv_epg(session: dict):
     if by_epg:
         EPG_CACHE["ts"] = now_ts
         EPG_CACHE["by_epg_id"] = by_epg
+        _save_epg_disk_gz(by_epg, now_ts)
         try:
-            save_json("/data/epg_cache.json", {"ts": now_ts, "by_epg_id": by_epg})
+            if not os.path.exists(_RAM_SNAP_FILE):
+                _save_ram_snapshot_sync()
         except Exception:
             pass
     return by_epg
@@ -6244,14 +6297,22 @@ def _hydrate_caches_from_sqlite_sync() -> bool:
         print("[FAST BOOT SNAPSHOT WARN]", ex)
 
     try:
-        if os.path.exists("/data/epg_cache.json"):
+        import gzip
+        epg_disk = None
+        if os.path.exists("/data/epg_cache.json.gz"):
+            try:
+                with gzip.open("/data/epg_cache.json.gz", "rt", encoding="utf-8") as _gzf:
+                    epg_disk = json.load(_gzf)
+            except Exception:
+                pass
+        if not epg_disk and os.path.exists("/data/epg_cache.json"):
             epg_disk = load_json("/data/epg_cache.json")
-            if isinstance(epg_disk, dict) and epg_disk.get("by_epg_id"):
-                EPG_CACHE["ts"] = float(epg_disk.get("ts") or 0)
-                EPG_CACHE["by_epg_id"] = epg_disk["by_epg_id"]
-                print(f"[STARTUP HYDRATE] Loaded EPG for {len(EPG_CACHE['by_epg_id'])} channels from disk")
-    except Exception:
-        pass
+        if isinstance(epg_disk, dict) and epg_disk.get("by_epg_id"):
+            EPG_CACHE["ts"] = float(epg_disk.get("ts") or now_ts)
+            EPG_CACHE["by_epg_id"] = epg_disk["by_epg_id"]
+            print(f"[STARTUP HYDRATE] Loaded EPG for {len(EPG_CACHE['by_epg_id'])} channels from disk (GZ/JSON)")
+    except Exception as _ex:
+        print("[STARTUP HYDRATE WARN]", _ex)
     try:
         conn = db.get_conn()
         u_rows = conn.execute("SELECT DISTINCT user_id FROM items").fetchall()
