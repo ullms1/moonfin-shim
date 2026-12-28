@@ -6,12 +6,9 @@ services:
     network_mode: host
     restart: unless-stopped
     environment:
-      - DISPATCHARR_URL=http://192.168.0.211:9191
-      - DISPATCHARR_API_KEY=
       - ADMIN_USER=
       - ADMIN_PASS=
       - TZ=America/Chicago
-      - SHIM_PUBLIC_URL=http://192.168.0.200:8097
     volumes:
       - /mnt/user/appdata/moonfin-shim:/app
       - /mnt/user/appdata/moonfin-shim/data:/data
