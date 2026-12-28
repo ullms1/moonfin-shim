@@ -6092,18 +6092,33 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
     cw_all = set(u_pb_nu.get("__emby_cw_norms__") or [])
 
     # Strictly deduplicate so each series appears EXACTLY ONCE!
-    for _h in nu_hits:
-        _hsn = _series_identity_key(_h.get("SeriesName") or "", _h.get("ProductionYear"))
-        _hid = _h.get("Id")
-        if _hsn in seen_series or _hid in seen_episodes:
-            continue
-        if _hsn in cw_all or (_hsn.split("_")[0] in cw_all) or bool(u_pb_nu.get(_h.get("SeriesId", ""), {}).get("_LiveWatched")):
-            seen_series.add(_hsn)
-            seen_episodes.add(_hid)
-            final_nu_list.append(_h)
+    seen_base_titles = set()
+    for r_sk in resume_series_keys:
+        seen_base_titles.add(r_sk.split("_")[0])
 
-    final_nu_list.sort(key=lambda x: str((x.get("UserData") or {}).get("LastPlayedDate") or ""), reverse=True)
-    next_up = final_nu_list
+    # 1. Deduplicate primary Next Up items from explicit Emby nextup list
+    deduped_primary = []
+    for _nit in final_nu_list:
+        base_t = _norm_title_str(_nit.get("SeriesName") or "")
+        if base_t and base_t not in seen_base_titles:
+            seen_base_titles.add(base_t)
+            deduped_primary.append(_nit)
+
+    # 2. Add candidates from nu_hits, keeping strictly 1 card per series (furthest progress)
+    # Sort nu_hits by position descending so highest Season/Episode wins!
+    nu_hits.sort(key=lambda x: (int(x.get("ParentIndexNumber") or 0), int(x.get("IndexNumber") or 0)), reverse=True)
+    
+    for _h in nu_hits:
+        base_t = _norm_title_str(_h.get("SeriesName") or "")
+        _hsn = _series_identity_key(_h.get("SeriesName") or "", _h.get("ProductionYear"))
+        if not base_t or base_t in seen_base_titles:
+            continue
+        if _hsn in cw_all or (base_t in cw_all) or bool(u_pb_nu.get(_h.get("SeriesId", ""), {}).get("_LiveWatched")):
+            seen_base_titles.add(base_t)
+            deduped_primary.append(_h)
+
+    deduped_primary.sort(key=lambda x: str((x.get("UserData") or {}).get("LastPlayedDate") or ""), reverse=True)
+    next_up = deduped_primary
     next_up = _apply_episode_unplayed_badges(uid, await _attach_home_backdrops(session, next_up))
     nu_cache[uid] = {"ts": time.time(), "items": next_up}
     return {"Items": next_up[:max(Limit, 50)], "TotalRecordCount": len(next_up)}
