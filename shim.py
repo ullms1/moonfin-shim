@@ -4402,6 +4402,31 @@ async def search_hints(request: Request, SearchTerm: str = Query(default=""), Li
 # ---------------------------------------------------------
 # (Sessions Playing/Progress/Stopped & PlayedItems moved to routers/playback.py)
 
+async def _attach_home_backdrops(session: dict, items: list):
+    if not items:
+        return items
+    _, vod_by_id = await fetch_dispatcharr_vod(session)
+    _, ser_by_id = await fetch_dispatcharr_series(session)
+    out = []
+    for raw in items:
+        it = dict(raw)
+        iid = it.get("Id", "")
+        sid = it.get("SeriesId", "")
+        live = vod_by_id.get(iid) or ser_by_id.get(iid)
+        if live:
+            if not it.get("BackdropImageTags") and live.get("BackdropImageTags"):
+                it["BackdropImageTags"] = list(live["BackdropImageTags"])
+            if not (it.get("ImageTags") or {}).get("Primary") and (live.get("ImageTags") or {}).get("Primary"):
+                it.setdefault("ImageTags", {})["Primary"] = live["ImageTags"]["Primary"]
+        if sid:
+            it["ParentBackdropItemId"] = sid
+            it["ParentBackdropImageTags"] = [f"bd_{sid}"]
+            it.pop("BackdropImageTags", None)
+        else:
+            it["BackdropImageTags"] = [f"bd_{iid}"]
+        out.append(it)
+    return out
+
 @app.get("/UserItems/Resume")
 @app.get("/Users/{user_id}/Items/Resume")
 async def get_resume_items_sqlite(request: Request, Limit: int = Query(default=20)):
