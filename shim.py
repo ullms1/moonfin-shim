@@ -5976,7 +5976,7 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
     resume_series_norms = set()
     for r_it in await asyncio.to_thread(db.get_resume_items, uid, 60):
         if r_it.get("Type") == "Episode":
-            _rsn = _norm_title_str(r_it.get("SeriesName") or r_it.get("SeriesId") or "")
+            _rsn = _series_identity_key(r_it.get("SeriesName") or "", r_it.get("ProductionYear"))
             if _rsn:
                 resume_series_norms.add(_rsn)
             resume_ep_keys.add((_rsn, int(r_it.get("ParentIndexNumber") or 0), int(r_it.get("IndexNumber") or 0)))
@@ -5988,7 +5988,7 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
         if str(_hk).startswith("series_") and isinstance(_hv, dict) and _hv.get("HideFromResume"):
             _hit_s = db.get_item_by_id(uid, _hk)
             if _hit_s and _hit_s.get("Name"):
-                hidden_norms.add(_norm_title_str(_hit_s["Name"]))
+                hidden_norms.add(_series_identity_key(_hit_s.get("Name") or "", _hit_s.get("ProductionYear")))
 
     for _nid in (u_pb_nu.get("__emby_nu_ep_ids__") or []):
         _nit = db.get_item_by_id(uid, _nid)
@@ -5997,7 +5997,7 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
         _st_n = db.get_watch_state(uid, _nid)
         if _st_n and _st_n.get("played"):
             continue
-        _sn = _norm_title_str(_nit.get("SeriesName") or _nit.get("SeriesId") or "")
+        _sn = _series_identity_key(_nit.get("SeriesName") or "", _nit.get("ProductionYear"))
         if _sn in seen_series or _sn in hidden_norms:
             continue
         seen_series.add(_sn)
@@ -6015,7 +6015,8 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
         sid = ep.get("SeriesId", "")
         if not sid or u_pb_nu.get(sid, {}).get("HideFromResume") or u_pb_nu.get(ep.get("Id", ""), {}).get("HideFromResume"):
             continue
-        s_norm = _norm_title_str(ep.get("SeriesName") or sid)
+        # Strict Series Isolation: Use _series_identity_key so reboots (2001 vs 2026) NEVER collide!
+        s_norm = _series_identity_key(ep.get("SeriesName") or "", ep.get("ProductionYear"))
         if s_norm in seen_series or s_norm in hidden_norms:
             continue
         pos = (int(ep.get("ParentIndexNumber") or 0), int(ep.get("IndexNumber") or 0))
@@ -6056,7 +6057,9 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
                     c_key = (s_norm, int(cand.get("ParentIndexNumber") or 0), int(cand.get("IndexNumber") or 0))
                     if c_key in resume_ep_keys:
                         continue
-                    _in_active_cw = (s_norm in set(u_pb_nu.get("__emby_cw_norms__") or [])) or bool(u_pb_nu.get(sid_c, {}).get("_LiveWatched"))
+                    # Match against active CW set (checking both full identity key and base title)
+                    cw_all = set(u_pb_nu.get("__emby_cw_norms__") or [])
+                    _in_active_cw = (s_norm in cw_all) or (s_norm.split("_")[0] in cw_all) or bool(u_pb_nu.get(sid_c, {}).get("_LiveWatched"))
                     if not _in_active_cw:
                         _pdate = str(cand.get("PremiereDate") or "")[:10]
                         _cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d")
@@ -6074,12 +6077,11 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
         return found_nu
 
     nu_hits = await asyncio.to_thread(_fast_single_conn_nextup, best_by_series)
-    _cw_set = set(u_pb_nu.get("__emby_cw_norms__") or [])
+    cw_all = set(u_pb_nu.get("__emby_cw_norms__") or [])
     _primary_nu = list(next_up)
     for _h in nu_hits:
-        _hsn = _norm_title_str(_h.get("SeriesName") or "")
-        # Only include if active in Emby NextUp / Resume or actively watched live in Moonfin
-        if _hsn in _cw_set or bool(u_pb_nu.get(_h.get("SeriesId", ""), {}).get("_LiveWatched")):
+        _hsn = _series_identity_key(_h.get("SeriesName") or "", _h.get("ProductionYear"))
+        if _hsn in cw_all or (_hsn.split("_")[0] in cw_all) or bool(u_pb_nu.get(_h.get("SeriesId", ""), {}).get("_LiveWatched")):
             _primary_nu.append(_h)
     _primary_nu.sort(key=lambda x: str((x.get("UserData") or {}).get("LastPlayedDate") or ""), reverse=True)
     next_up = _primary_nu
