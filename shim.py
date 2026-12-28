@@ -959,6 +959,14 @@ _NORM_LIB_INDEX = {}
 def _ensure_tmdb_index(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS tmdb_index (user_id TEXT, tmdb_id TEXT, item_id TEXT, PRIMARY KEY (user_id, tmdb_id))")
 
+def _series_identity_key(name: str, year: any = None) -> str:
+    norm_n = _norm_title_str(name)
+    if not year:
+        m = re.search(r"\b(19\d\d|20\d\d)\b", str(name))
+        year = m.group(1) if m else None
+    y_str = str(int(year)) if year and str(year).isdigit() and int(year) > 1900 else ""
+    return f"{norm_n}_{y_str}" if y_str else norm_n
+
 def _norm_title_str(s: str) -> str:
     s = (s or "").replace(".", " ").replace("_", " ").replace("judgement", "judgment").replace("Judgement", "Judgment")
     s = re.sub(r"^\s*(?:US|UK|CA|AU|EN|ES|FR|DE|IT|PT|NL|SE|NO|DK|FI|PL|RU|TR|AR|HI|KO|JA|ZH|LAT|MULTI|SUB|DUB|4K|UHD|FHD|HD|3D)\s*[-:|/]\s*", "", s, flags=re.I)
@@ -5929,7 +5937,7 @@ async def get_resume_items_sqlite(request: Request, Limit: int = Query(default=2
 async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), SeriesId: str = Query(default="")):
     session = get_session(request)
     uid = session["user_id"]
-    if SeriesId:
+    if isinstance(SeriesId, str) and SeriesId:
         sid_num = SeriesId.replace("series_", "")
         try:
             _, all_eps, _ = await fetch_series_detail(session, sid_num)
@@ -6052,10 +6060,12 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
                         _cutoff = (datetime.now(timezone.utc) - timedelta(days=90)).strftime("%Y-%m-%d")
                         if not _pdate or _pdate < _cutoff:
                             break
+                    from datetime import timedelta as _td_nu
+                    cand_lp = max_lp if max_lp and str(max_lp) > "1970-01-02" else (datetime.now(timezone.utc) - _td_nu(hours=len(found_nu) * 4)).isoformat()
                     cand["UserData"] = {
                         "PlaybackPositionTicks": (ws[0] if ws else 0),
                         "Played": False,
-                        "LastPlayedDate": max_lp
+                        "LastPlayedDate": cand_lp
                     }
                     found_nu.append(cand)
                     break

@@ -441,8 +441,15 @@ async def _run_watch_import_task(target_uid: str, srv_url: str, api_key: str, sr
 
             s_name = ep_it.get("SeriesName") or s_meta.get("name") or ""
             s_yr = s_meta.get("year") or ep_it.get("ProductionYear")
-            sk = shim._series_identity_key(s_name, s_yr) if hasattr(shim, "_series_identity_key") else shim._norm_title_str(s_name)
+            sk = shim._series_identity_key(s_name, s_yr)
             cands = ser_by_key.get(sk) or []
+            # Strict year matching: If year was provided, do not fall back to other years!
+            if not cands and not s_yr and s_name:
+                sk_loose = shim._norm_title_str(s_name)
+                for k, v in ser_by_key.items():
+                    if k.startswith(sk_loose):
+                        cands = v
+                        break
             if not cands and s_name:
                 sk_loose = shim._norm_title_str(s_name)
                 for k, v in ser_by_key.items():
