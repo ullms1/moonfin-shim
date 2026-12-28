@@ -4402,6 +4402,28 @@ async def search_hints(request: Request, SearchTerm: str = Query(default=""), Li
 # ---------------------------------------------------------
 # (Sessions Playing/Progress/Stopped & PlayedItems moved to routers/playback.py)
 
+def _resolve_item_runtime_ticks(uid: str, item_id: str, item_obj: dict = None) -> int:
+    exact_d = (getattr(app.state, "exact_dur_cache", None) or {}).get(item_id)
+    if exact_d and int(exact_d) > 10:
+        return int(exact_d) * 10_000_000
+    rt = int((item_obj or {}).get("RunTimeTicks") or 0)
+    if rt > 0:
+        return rt
+    for cached in core.SERIES_INFO_CACHE.values():
+        if item_id in cached.get("by_id", {}):
+            rt_c = int(cached["by_id"][item_id].get("RunTimeTicks") or 0)
+            if rt_c > 0:
+                return rt_c
+    return 0
+
+def _get_watched_threshold_ratio() -> float:
+    try:
+        g = admin_ui.load_json(admin_ui.ADMIN_CONFIG_FILE, admin_ui.DEFAULT_GLOBAL_CONFIG)
+        pct = int(g.get("watchedThresholdPct") or 85)
+        return max(0.50, min(0.99, pct / 100.0))
+    except Exception:
+        return 0.85
+
 async def _attach_home_backdrops(session: dict, items: list):
     if not items:
         return items
