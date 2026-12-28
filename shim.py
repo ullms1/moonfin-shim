@@ -5970,18 +5970,21 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
     if c_ent and isinstance(c_ent.get("items"), list) and c_ent.get("items") and (now_t - c_ent.get("ts", 0)) < 120:
         _c_sub = _apply_episode_unplayed_badges(uid, [dict(x) for x in c_ent["items"][:max(Limit, 50)]])
         return {"Items": _c_sub, "TotalRecordCount": len(c_ent["items"])}
+
     Limit = max(Limit, 50)
     played_eps = await asyncio.to_thread(db.get_played_episodes, uid, 20000)
-    resume_ep_keys = set()
-    resume_series_norms = set()
+
+    # 1. Collect all series actively in Resume (in-progress) so Next Up NEVER duplicates them!
+    resume_series_keys = set()
+    resume_ep_ids = set()
     for r_it in await asyncio.to_thread(db.get_resume_items, uid, 60):
+        if r_it.get("Id"):
+            resume_ep_ids.add(r_it["Id"])
         if r_it.get("Type") == "Episode":
-            _rsn = _series_identity_key(r_it.get("SeriesName") or "", r_it.get("ProductionYear"))
-            if _rsn:
-                resume_series_norms.add(_rsn)
-            resume_ep_keys.add((_rsn, int(r_it.get("ParentIndexNumber") or 0), int(r_it.get("IndexNumber") or 0)))
-    next_up = []
-    seen_series = set(resume_series_norms)
+            r_sk = _series_identity_key(r_it.get("SeriesName") or "", r_it.get("ProductionYear"))
+            if r_sk:
+                resume_series_keys.add(r_sk)
+
     u_pb_nu = _get_pb_mem().get(uid, {})
     hidden_norms = set(u_pb_nu.get("__emby_hidden_norms__") or [])
     for _hk, _hv in u_pb_nu.items():
@@ -5990,7 +5993,14 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
             if _hit_s and _hit_s.get("Name"):
                 hidden_norms.add(_series_identity_key(_hit_s.get("Name") or "", _hit_s.get("ProductionYear")))
 
+    final_nu_list = []
+    seen_series = set(resume_series_keys)  # Supress any series already in Resume!
+    seen_episodes = set(resume_ep_ids)     # Suppress any episode already in Resume!
+
+    # 2. Add explicit Emby Next Up items (if not already in Resume or seen)
     for _nid in (u_pb_nu.get("__emby_nu_ep_ids__") or []):
+        if _nid in seen_episodes:
+            continue
         _nit = db.get_item_by_id(uid, _nid)
         if not _nit:
             continue
@@ -6000,7 +6010,10 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
         _sn = _series_identity_key(_nit.get("SeriesName") or "", _nit.get("ProductionYear"))
         if _sn in seen_series or _sn in hidden_norms:
             continue
+
         seen_series.add(_sn)
+        seen_episodes.add(_nid)
+
         _prev_lp = ""
         with db.get_conn() as _cn:
             _pr = _cn.execute("SELECT MAX(w.last_played) FROM watch_state w JOIN items i ON w.user_id=i.user_id AND w.item_id=i.id WHERE w.user_id=? AND w.played=1 AND i.data_json LIKE ?", (uid, f'%"SeriesId": "{_nit.get("SeriesId", "")}"%')).fetchone()
@@ -6008,14 +6021,14 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
                 _prev_lp = _pr[0]
         _lp_n = u_pb_nu.get(_nid, {}).get("LastPlayedDate") or _prev_lp or "1970-01-01T00:00:00+00:00"
         _nit["UserData"] = {"PlaybackPositionTicks": (_st_n.get("ticks", 0) if _st_n else 0), "Played": False, "LastPlayedDate": _lp_n}
-        next_up.append(_nit)
+        final_nu_list.append(_nit)
 
+    # 3. Find latest played position for remaining active series
     best_by_series = {}
     for ep in played_eps:
         sid = ep.get("SeriesId", "")
         if not sid or u_pb_nu.get(sid, {}).get("HideFromResume") or u_pb_nu.get(ep.get("Id", ""), {}).get("HideFromResume"):
             continue
-        # Strict Series Isolation: Use _series_identity_key so reboots (2001 vs 2026) NEVER collide!
         s_norm = _series_identity_key(ep.get("SeriesName") or "", ep.get("ProductionYear"))
         if s_norm in seen_series or s_norm in hidden_norms:
             continue
@@ -6043,6 +6056,7 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
                     if esid and ej.get("Id"):
                         eps_by_ser.setdefault(esid, {})[ej["Id"]] = ej
                 app.state.eps_by_ser_mem = eps_by_ser
+
         for s_norm, (last_pos, sid_c, last_ep_c, max_lp) in cands_map.items():
             ser_eps = list((eps_by_ser.get(sid_c) or {}).values())
             if not ser_eps:
@@ -6054,10 +6068,8 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
                     continue
                 ws = ws_map.get(cand["Id"])
                 if not ws or not ws[1]:
-                    c_key = (s_norm, int(cand.get("ParentIndexNumber") or 0), int(cand.get("IndexNumber") or 0))
-                    if c_key in resume_ep_keys:
+                    if cand["Id"] in seen_episodes:
                         continue
-                    # Match against active CW set (checking both full identity key and base title)
                     cw_all = set(u_pb_nu.get("__emby_cw_norms__") or [])
                     _in_active_cw = (s_norm in cw_all) or (s_norm.split("_")[0] in cw_all) or bool(u_pb_nu.get(sid_c, {}).get("_LiveWatched"))
                     if not _in_active_cw:
@@ -6078,13 +6090,20 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
 
     nu_hits = await asyncio.to_thread(_fast_single_conn_nextup, best_by_series)
     cw_all = set(u_pb_nu.get("__emby_cw_norms__") or [])
-    _primary_nu = list(next_up)
+
+    # Strictly deduplicate so each series appears EXACTLY ONCE!
     for _h in nu_hits:
         _hsn = _series_identity_key(_h.get("SeriesName") or "", _h.get("ProductionYear"))
+        _hid = _h.get("Id")
+        if _hsn in seen_series or _hid in seen_episodes:
+            continue
         if _hsn in cw_all or (_hsn.split("_")[0] in cw_all) or bool(u_pb_nu.get(_h.get("SeriesId", ""), {}).get("_LiveWatched")):
-            _primary_nu.append(_h)
-    _primary_nu.sort(key=lambda x: str((x.get("UserData") or {}).get("LastPlayedDate") or ""), reverse=True)
-    next_up = _primary_nu
+            seen_series.add(_hsn)
+            seen_episodes.add(_hid)
+            final_nu_list.append(_h)
+
+    final_nu_list.sort(key=lambda x: str((x.get("UserData") or {}).get("LastPlayedDate") or ""), reverse=True)
+    next_up = final_nu_list
     next_up = _apply_episode_unplayed_badges(uid, await _attach_home_backdrops(session, next_up))
     nu_cache[uid] = {"ts": time.time(), "items": next_up}
     return {"Items": next_up[:max(Limit, 50)], "TotalRecordCount": len(next_up)}
