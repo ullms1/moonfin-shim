@@ -387,6 +387,17 @@ async def _run_watch_import_task(target_uid: str, srv_url: str, api_key: str, sr
                     if active_nextup_series_ids:
                         break
 
+            # 3b. Fetch Favorite Live TV Channels from Emby
+            emby_fav_chans = []
+            try:
+                _WATCH_IMPORT_STATUS["text"] = f"Fetching favorite channels from {src_name}..."
+                cr = await client.get(f"{api_base}/LiveTv/Channels", params={"api_key": api_key, "UserId": src_uid}, headers=hdrs)
+                if cr.status_code == 200:
+                    emby_chans = (cr.json() or {}).get("Items") or []
+                    emby_fav_chans = [c for c in emby_chans if (c.get("UserData") or {}).get("IsFavorite")]
+            except Exception as ex_fc:
+                print("[WATCH IMPORT CHANNELS FETCH WARN]", ex_fc)
+
             # 4. Fetch All Played and Favorite Items
             for flt in ("IsPlayed", "IsFavorite"):
                 _WATCH_IMPORT_STATUS["text"] = f"Fetching {flt} items from {src_name}..."
@@ -506,12 +517,30 @@ async def _run_watch_import_task(target_uid: str, srv_url: str, api_key: str, sr
         if needed_sids:
             await asyncio.gather(*(_load_ser(s_id) for s_id in needed_sids))
 
-        imported_movies = imported_eps = imported_favs = skipped = 0
+        imported_movies = imported_eps = imported_favs = imported_fav_chans = skipped = 0
         emby_nu_ep_ids = []
         unmatched_names = []
         pb_all = shim._get_pb_mem()
         u_pb = pb_all.setdefault(target_uid, {})
         ws_rows, ep_item_rows = [], []
+        seen_ep_insert_ids = set()
+
+        # Insert ALL episodes of active series into SQLite so total episode counts and unplayed badges are 100% accurate!
+        for sid_cached, ep_dict in series_ep_cache.items():
+            for ep_obj_full in ep_dict.values():
+                eid_full = ep_obj_full.get("Id")
+                if eid_full and eid_full not in seen_ep_insert_ids:
+                    seen_ep_insert_ids.add(eid_full)
+                    ep_item_rows.append((
+                        target_uid,
+                        eid_full,
+                        ep_obj_full.get("Type", "Episode"),
+                        ep_obj_full.get("Name", ""),
+                        ep_obj_full.get("ProductionYear"),
+                        ep_obj_full.get("PremiereDate", ""),
+                        ep_obj_full.get("DateCreated", ""),
+                        json.dumps(ep_obj_full)
+                    ))
 
         for it in ext_items:
             itype, ud = it.get("Type"), (it.get("UserData") or {})
@@ -655,7 +684,52 @@ async def _run_watch_import_task(target_uid: str, srv_url: str, api_key: str, sr
 
         shim.save_json(shim.PLAYBACK_FILE, pb_all)
         shim.app.state.nextup_cache = {}
-        _done_txt = f"Done! Imported from {src_name}: {imported_movies} movies, {imported_eps} episodes, {imported_favs} favorites ({skipped} unmatched)."
+        # Match and restore favorite Live TV channels
+        if emby_fav_chans:
+            try:
+                disp_chans, _, _ = await shim.fetch_dispatcharr_channels(sess)
+                disp_by_num = {}
+                disp_by_norm = {}
+                for dc in disp_chans:
+                    cid = dc.get("Id")
+                    if not cid: continue
+                    cnum = str(dc.get("ChannelNumber") or "").strip()
+                    if cnum:
+                        disp_by_num.setdefault(cnum, []).append(cid)
+                        if "." in cnum:
+                            disp_by_num.setdefault(cnum.split(".")[0], []).append(cid)
+                    cnm_norm = shim._norm_title_str(dc.get("Name") or "")
+                    if cnm_norm:
+                        disp_by_norm.setdefault(cnm_norm, []).append(cid)
+
+                for ef in emby_fav_chans:
+                    ef_num = str(ef.get("ChannelNumber") or "").strip()
+                    ef_name = ef.get("Name") or ""
+                    ef_norm = shim._norm_title_str(ef_name)
+                    matched_cid = None
+                    if ef_num and ef_num in disp_by_num:
+                        cands = disp_by_num[ef_num]
+                        matched_cid = cands[0]
+                    if not matched_cid and ef_norm:
+                        if ef_norm in disp_by_norm:
+                            matched_cid = disp_by_norm[ef_norm][0]
+                        else:
+                            for word in ef_norm.split():
+                                if len(word) >= 3:
+                                    hit = next((c for c in disp_chans if word in shim._norm_title_str(c.get("Name") or "")), None)
+                                    if hit:
+                                        matched_cid = hit.get("Id")
+                                        break
+                    if matched_cid:
+                        u_pb.setdefault(matched_cid, {})["IsFavorite"] = True
+                        imported_fav_chans += 1
+                shim.save_json(shim.PLAYBACK_FILE, pb_all)
+                shim.app.state.livetv_resp_cache = {}
+                shim.app.state.cg_resp_cache = {}
+            except Exception as ex_fcm:
+                print("[WATCH IMPORT CHANNEL MATCH WARN]", ex_fcm)
+
+        _done_txt = f"Done! Imported from {src_name}: {imported_movies} movies, {imported_eps} episodes, {imported_favs} media favorites, {imported_fav_chans} favorite channels ({skipped} unmatched)."
         _WATCH_IMPORT_STATUS = {"running": False, "ok": True, "text": _done_txt}
     except Exception as ex:
         _WATCH_IMPORT_STATUS = {"running": False, "ok": False, "text": f"Import error: {type(ex).__name__}: {ex}"}
