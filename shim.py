@@ -5965,7 +5965,9 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
         nu_cache = {}
         app.state.nextup_cache = nu_cache
     c_ent = nu_cache.get(uid)
-    if c_ent and isinstance(c_ent.get("items"), list):
+    now_t = time.time()
+    # Only return from cache if it has items AND is less than 120s old
+    if c_ent and isinstance(c_ent.get("items"), list) and c_ent.get("items") and (now_t - c_ent.get("ts", 0)) < 120:
         _c_sub = _apply_episode_unplayed_badges(uid, [dict(x) for x in c_ent["items"][:max(Limit, 50)]])
         return {"Items": _c_sub, "TotalRecordCount": len(c_ent["items"])}
     Limit = max(Limit, 50)
