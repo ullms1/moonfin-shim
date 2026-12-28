@@ -1,3 +1,5 @@
+import discovery
+import epg
 
 OFFICIAL_TMDB_GENRES = {
     "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary",
@@ -323,7 +325,10 @@ _VOD_LOCK = asyncio.Lock()
 _SER_LOCK = asyncio.Lock()
 SERIES_CACHE = {}
 SERIES_INFO_CACHE = {}
-EPG_CACHE = {"ts": 0, "by_epg_id": {}, "raw_error": None, "sample_stream": None, "sample_xml_channels": []}
+EPG_CACHE = epg.EPG_CACHE
+parse_xmltv_time = epg.parse_xmltv_time
+strip_ns = epg.strip_ns
+parse_xmltv_program = epg.parse_xmltv_program
 CACHE_TTL = 3600
 
 def load_json(path):
@@ -393,119 +398,7 @@ def update_user_item_state(user_id: str, item_id: str, updates: dict):
     save_json(PLAYBACK_FILE, all_state)
     return entry
 
-def parse_xmltv_time(ts_str: str) -> str:
-    if not ts_str:
-        return datetime.now(timezone.utc).isoformat()
-    parts = ts_str.strip().split()
-    dt_part = parts[0][:14]
-    tz_part = parts[1] if len(parts) > 1 else "+0000"
-    try:
-        dt = datetime.strptime(f"{dt_part}{tz_part}", "%Y%m%d%H%M%S%z")
-        return dt.astimezone(timezone.utc).isoformat()
-    except Exception:
-        return datetime.now(timezone.utc).isoformat()
-
-def strip_ns(tag: str) -> str:
-    return tag.split("}", 1)[-1] if "}" in tag else tag
-
-def parse_xmltv_program(prog: ET.Element, idx: int) -> dict:
-    title = "Live Program"
-    sub_title = ""
-    overview = ""
-    has_new_tag = False
-    has_live_tag = False
-    has_premiere_tag = False
-    has_repeat_tag = False
-    premiere_date = None
-    icon_url = ""
-    categories = []
-    parent_index = None
-    index_number = None
-
-    for child in prog:
-        tag = strip_ns(child.tag)
-        text = (child.text or "").strip()
-
-        if tag == "title" and text and title == "Live Program":
-            title = text
-        elif tag == "sub-title" and text and not sub_title:
-            sub_title = text
-        elif tag == "desc" and text and not overview:
-            overview = text
-        elif tag == "new":
-            has_new_tag = True
-        elif tag == "live":
-            has_live_tag = True
-        elif tag == "premiere":
-            has_premiere_tag = True
-        elif tag == "previously-shown":
-            has_repeat_tag = True
-            raw_air = (child.attrib.get("start") or "").strip()[:8]
-            if len(raw_air) == 8 and raw_air.isdigit():
-                try:
-                    premiere_date = datetime.strptime(raw_air, "%Y%m%d").replace(tzinfo=timezone.utc).isoformat()
-                except ValueError:
-                    pass
-        elif tag == "category" and text:
-            categories.append(text)
-        elif tag == "icon":
-            icon_url = child.attrib.get("src", "") or icon_url
-        elif tag == "episode-num" and text:
-            sys_attr = child.attrib.get("system", "")
-            if sys_attr == "xmltv_ns" and "." in text:
-                parts = text.split(".")
-                try:
-                    if parts[0].strip():
-                        parent_index = int(parts[0].split("/")[0]) + 1
-                    if len(parts) > 1 and parts[1].strip():
-                        index_number = int(parts[1].split("/")[0]) + 1
-                except ValueError:
-                    pass
-            elif sys_attr == "onscreen" and parent_index is None:
-                m = re.search(r"S(\d+)\s*E(\d+)", text, re.IGNORECASE)
-                if m:
-                    parent_index = int(m.group(1))
-                    index_number = int(m.group(2))
-
-    cat_lower = {c.lower() for c in categories}
-    is_sports = any(k in cat_lower for k in ("sports", "sport", "football", "basketball", "baseball", "hockey", "soccer", "golf", "racing", "mma", "boxing", "sports event", "live sports"))
-    is_news = any(k in cat_lower for k in ("news", "newscast", "current affairs", "weather", "local news"))
-    is_movie = any(k in cat_lower for k in ("movie", "movies", "film", "feature film"))
-    is_kids = any(k in cat_lower for k in ("kids", "children", "children's", "animated", "animation"))
-
-    if "live" in cat_lower or "live broadcast" in cat_lower or title.lower().startswith("live:"):
-        has_live_tag = True
-    if "new" in cat_lower:
-        has_new_tag = True
-
-    is_live = bool(has_live_tag and not has_repeat_tag)
-    is_premiere = bool(has_premiere_tag and not has_repeat_tag)
-    is_new = bool((has_new_tag or is_premiere) and not has_repeat_tag and not is_live)
-    is_repeat = bool(has_repeat_tag and not is_live and not is_new)
-    is_series = bool(sub_title or parent_index is not None or index_number is not None or (not is_movie and not is_sports and not is_news))
-
-    return {
-        "title": title,
-        "episode_title": sub_title,
-        "overview": overview,
-        "start": parse_xmltv_time(prog.attrib.get("start", "")),
-        "end": parse_xmltv_time(prog.attrib.get("stop", "")),
-        "is_live": is_live,
-        "is_new": is_new,
-        "is_premiere": is_premiere,
-        "is_repeat": is_repeat,
-        "is_sports": is_sports,
-        "is_news": is_news,
-        "is_movie": is_movie,
-        "is_kids": is_kids,
-        "is_series": is_series,
-        "categories": categories,
-        "parent_index": parent_index,
-        "index_number": index_number,
-        "premiere_date": premiere_date,
-        "icon_url": icon_url,
-        "idx": idx
-    }
+# (XMLTV parsing functions moved to epg.py)
 
 # ---------------------------------------------------------
 # 1. SERVER DISCOVERY, PING & PLAYBACK REPORTING
@@ -1612,112 +1505,10 @@ async def get_livetv_info(request: Request):
         "EnabledUsers": [session["user_id"]]
     }
 
-_EPG_FETCH_TASK = None
-
-def _save_epg_disk_gz(by_epg, ts):
-    import gzip
-    gz_tmp = "/data/epg_cache.json.gz.tmp"
-    gz_final = "/data/epg_cache.json.gz"
-    try:
-        with gzip.open(gz_tmp, "wt", encoding="utf-8") as f:
-            json.dump({"ts": ts, "by_epg_id": by_epg}, f)
-        os.replace(gz_tmp, gz_final)
-        if os.path.exists("/data/epg_cache.json"):
-            try: os.remove("/data/epg_cache.json")
-            except Exception: pass
-    except Exception as e:
-        print("[EPG GZ SAVE ERR]", e)
-
-async def _bg_epg_refresh(session: dict):
-    global _EPG_FETCH_TASK
-    try:
-        await _do_fetch_xmltv_epg(session)
-    finally:
-        _EPG_FETCH_TASK = None
+_save_epg_disk_gz = epg.save_epg_disk_gz
 
 async def fetch_xmltv_epg(session: dict):
-    global _EPG_FETCH_TASK
-    now_ts = time.time()
-    # 1. Fresh in RAM (< 4 hours) -> return immediately
-    if EPG_CACHE["by_epg_id"] and (now_ts - EPG_CACHE["ts"]) < 14400:
-        return EPG_CACHE["by_epg_id"]
-
-    # 2. Stale in RAM (>= 4 hours) -> return immediately, refresh in background
-    if EPG_CACHE["by_epg_id"]:
-        if _EPG_FETCH_TASK is None or _EPG_FETCH_TASK.done():
-            _EPG_FETCH_TASK = asyncio.create_task(_bg_epg_refresh(session))
-        return EPG_CACHE["by_epg_id"]
-
-    # 3. Cold RAM -> check disk (.gz or .json)
-    if os.path.exists("/data/epg_cache.json.gz"):
-        try:
-            import gzip
-            with gzip.open("/data/epg_cache.json.gz", "rt", encoding="utf-8") as f:
-                d = json.load(f)
-                if isinstance(d, dict) and d.get("by_epg_id"):
-                    EPG_CACHE["ts"] = float(d.get("ts") or now_ts)
-                    EPG_CACHE["by_epg_id"] = d["by_epg_id"]
-                    if (now_ts - EPG_CACHE["ts"]) >= 14400:
-                        _EPG_FETCH_TASK = asyncio.create_task(_bg_epg_refresh(session))
-                    return EPG_CACHE["by_epg_id"]
-        except Exception:
-            pass
-
-    return await _do_fetch_xmltv_epg(session)
-
-async def _do_fetch_xmltv_epg(session: dict):
-    now_ts = time.time()
-
-    by_epg = {}
-    try:
-        async with httpx.AsyncClient(timeout=90.0, follow_redirects=True) as client:
-            print(f"[EPG] Fetching {DISPATCHARR_URL}/xmltv.php ...")
-            resp = await client.get(
-                f"{DISPATCHARR_URL}/xmltv.php",
-                params={"username": session["username"], "password": session["password"]}
-            )
-            if resp.status_code == 200 and resp.content:
-                def _parse_xmltv_bytes(raw_xml: bytes) -> dict:
-                    out_epg = {}
-                    root = ET.fromstring(raw_xml)
-                    chan_display_map = {}
-                    for elem in root:
-                        if strip_ns(elem.tag) == "channel":
-                            cid = (elem.attrib.get("id") or "").strip()
-                            for sub in elem:
-                                if strip_ns(sub.tag) == "display-name" and sub.text:
-                                    chan_display_map[sub.text.strip().lower()] = cid
-                    for idx, elem in enumerate(root):
-                        if strip_ns(elem.tag) != "programme":
-                            continue
-                        epg_chan = (elem.attrib.get("channel") or "").strip()
-                        if not epg_chan:
-                            continue
-                        parsed = parse_xmltv_program(elem, idx)
-                        out_epg.setdefault(epg_chan, []).append(parsed)
-                        if epg_chan.lower() != epg_chan:
-                            out_epg.setdefault(epg_chan.lower(), []).append(parsed)
-                    for disp_name, cid in chan_display_map.items():
-                        if cid in out_epg and disp_name not in out_epg:
-                            out_epg[disp_name] = out_epg[cid]
-                    return out_epg
-                by_epg = await asyncio.to_thread(_parse_xmltv_bytes, resp.content)
-
-                EPG_CACHE["raw_error"] = None
-                EPG_CACHE["sample_xml_channels"] = list(by_epg.keys())[:10]
-    except Exception as e:
-        EPG_CACHE["raw_error"] = f"{type(e).__name__}: {e}"
-
-    if by_epg:
-        EPG_CACHE["ts"] = now_ts
-        EPG_CACHE["by_epg_id"] = by_epg
-        _save_epg_disk_gz(by_epg, now_ts)
-        try:
-            if not os.path.exists(_RAM_SNAP_FILE):
-                _save_ram_snapshot_sync()
-        except Exception:
-            pass
-    return by_epg
+    return await epg.fetch_xmltv_epg(session, DISPATCHARR_URL)
 
 async def _refresh_channels_bg(session: dict):
     uname = session["username"]
@@ -6351,25 +6142,7 @@ async def _start_periodic_sync():
     except Exception:
         pass
     asyncio.create_task(_periodic_dispatcharr_sync_loop())
-    class _DiscoveryProto(asyncio.DatagramProtocol):
-        def __init__(self):
-            self.transport = None
-        def connection_made(self, transport):
-            self.transport = transport
-        def datagram_received(self, data, addr):
-            msg = data.decode("utf-8", "ignore").lower()
-            if ("jellyfinserver" in msg or "embyserver" in msg) and self.transport:
-                dynamic_payload = json.dumps({
-                    "Address": _get_server_broadcast_url(),
-                    "Id": SERVER_ID.replace("-", ""),
-                    "Name": _get_server_name()
-                }).encode("utf-8")
-                self.transport.sendto(dynamic_payload, addr)
-    try:
-        await asyncio.get_running_loop().create_datagram_endpoint(_DiscoveryProto, local_addr=("0.0.0.0", 7359), allow_broadcast=True)
-        print("[DISCOVERY] Listening on UDP 7359")
-    except Exception as ex:
-        print(f"[DISCOVERY WARN] {ex}")
+    await discovery.start_discovery_server(_get_server_broadcast_url, lambda: SERVER_ID, _get_server_name)
     async def _warm_guide_loop():
         while True:
             await asyncio.sleep(1500)
@@ -6557,23 +6330,7 @@ def _hydrate_caches_from_sqlite_sync() -> bool:
     except Exception as ex:
         print("[FAST BOOT SNAPSHOT WARN]", ex)
 
-    try:
-        import gzip
-        epg_disk = None
-        if os.path.exists("/data/epg_cache.json.gz"):
-            try:
-                with gzip.open("/data/epg_cache.json.gz", "rt", encoding="utf-8") as _gzf:
-                    epg_disk = json.load(_gzf)
-            except Exception:
-                pass
-        if not epg_disk and os.path.exists("/data/epg_cache.json"):
-            epg_disk = load_json("/data/epg_cache.json")
-        if isinstance(epg_disk, dict) and epg_disk.get("by_epg_id"):
-            EPG_CACHE["ts"] = float(epg_disk.get("ts") or now_ts)
-            EPG_CACHE["by_epg_id"] = epg_disk["by_epg_id"]
-            print(f"[STARTUP HYDRATE] Loaded EPG for {len(EPG_CACHE['by_epg_id'])} channels from disk (GZ/JSON)")
-    except Exception as _ex:
-        print("[STARTUP HYDRATE WARN]", _ex)
+    epg.load_epg_from_disk(now_ts)
     try:
         conn = db.get_conn()
         u_rows = conn.execute("SELECT DISTINCT user_id FROM items").fetchall()
