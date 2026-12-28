@@ -1,11 +1,12 @@
 """
-core.py - Shared Constants, Configuration & Session Management
+core.py - Shared Constants, Configuration, Caches & Session Management
 """
 
 import os
 import re
 import json
 import socket
+from datetime import datetime, timezone
 from fastapi import Request, HTTPException
 import admin_ui
 
@@ -16,6 +17,13 @@ SERIES_VIEW_ID = "d15047c4-53b1-4000-8000-000000000004"
 
 SESSIONS_FILE = "/data/sessions.json"
 PLAYBACK_FILE = "/data/user_playback_state.json"
+
+# Shared in-memory caches across routers
+ACTIVE_WS = set()
+CHANNEL_CACHE = {}
+SERIES_INFO_CACHE = {}
+UNPLAYED_MEM_CACHE = {"ts": 0.0, "ep_ids_by_ser": {}, "ser_by_ep": {}, "played_by_user": {}}
+_PLAYBACK_MEM = None
 
 
 def get_dispatcharr_url() -> str:
@@ -110,3 +118,56 @@ def get_public_base(request: Request) -> str:
         if env_pub:
             return env_pub
     return env_pub or "http://192.168.0.200:8097"
+
+
+def norm_title_str(s: str) -> str:
+    s = (s or "").replace(".", " ").replace("_", " ").replace("judgement", "judgment").replace("Judgement", "Judgment")
+    s = re.sub(r"^\s*(?:US|UK|CA|AU|EN|ES|FR|DE|IT|PT|NL|SE|NO|DK|FI|PL|RU|TR|AR|HI|KO|JA|ZH|LAT|MULTI|SUB|DUB|4K|UHD|FHD|HD|3D)\s*[-:|/]\s*", "", s, flags=re.I)
+    s = re.sub(r"\s*[\(\[].*?[\)\]]\s*", " ", s)
+    s = re.sub(r"\b(?:4K|UHD|FHD|HD|SD|1080P|720P|2160P|HDR|DV|HEVC|X264|X265|WEB-DL|BLURAY|EXTENDED|REMASTERED|DIRECTORS CUT)\b", " ", s, flags=re.I)
+    s = s.replace("&", " and ").replace("'", "").replace("\u2019", "")
+    s = re.sub(r"[^a-z0-9\s]", " ", s.lower()).strip()
+    s = re.sub(r"\s+", " ", s)
+    return re.sub(r"^the\s+", "", s)
+
+
+def series_identity_key(name: str, year: any = None) -> str:
+    norm_n = norm_title_str(name)
+    if not year:
+        m = re.search(r"\b(19\d\d|20\d\d)\b", str(name))
+        year = m.group(1) if m else None
+    y_str = str(int(year)) if year and str(year).isdigit() and int(year) > 1900 else ""
+    return f"{norm_n}_{y_str}" if y_str else norm_n
+
+
+def get_pb_mem() -> dict:
+    global _PLAYBACK_MEM
+    if _PLAYBACK_MEM is None:
+        _PLAYBACK_MEM = load_json(PLAYBACK_FILE)
+    return _PLAYBACK_MEM
+
+
+def get_user_item_state(user_id: str, item_id: str) -> dict:
+    all_state = get_pb_mem()
+    user_state = all_state.get(user_id, {}).get(item_id, {})
+    return {
+        "PlaybackPositionTicks": user_state.get("PlaybackPositionTicks", 0),
+        "PlayCount": user_state.get("PlayCount", 0),
+        "IsFavorite": user_state.get("IsFavorite", False),
+        "Played": user_state.get("Played", False),
+        "LastPlayedDate": user_state.get("LastPlayedDate")
+    }
+
+
+def update_user_item_state(user_id: str, item_id: str, updates: dict):
+    all_state = get_pb_mem()
+    user_map = all_state.setdefault(user_id, {})
+    entry = user_map.setdefault(item_id, {
+        "PlaybackPositionTicks": 0,
+        "PlayCount": 0,
+        "IsFavorite": False,
+        "Played": False
+    })
+    entry.update(updates)
+    save_json(PLAYBACK_FILE, all_state)
+    return entry

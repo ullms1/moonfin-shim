@@ -1,5 +1,5 @@
 import core
-from routers import auth_system
+from routers import auth_system, playback
 import discovery
 import epg
 
@@ -38,6 +38,7 @@ from datetime import datetime, timezone, timedelta
 
 app = FastAPI(title="Dispatcharr-Moonfin Shim")
 app.include_router(auth_system.router)
+app.include_router(playback.router)
 from urllib.parse import urlencode, parse_qsl
 
 _RAW_TO_UUID = {}
@@ -319,7 +320,19 @@ SETTINGS_FILE = "/data/moonbase_user_settings.json"
 SESSIONS_FILE = "/data/sessions.json"
 PLAYBACK_FILE = "/data/user_playback_state.json"
 
-CHANNEL_CACHE = {}
+ACTIVE_WS = core.ACTIVE_WS
+CHANNEL_CACHE = core.CHANNEL_CACHE
+SERIES_INFO_CACHE = core.SERIES_INFO_CACHE
+_UNPLAYED_MEM_CACHE = core.UNPLAYED_MEM_CACHE
+_get_pb_mem = core.get_pb_mem
+get_user_item_state = core.get_user_item_state
+update_user_item_state = core.update_user_item_state
+_norm_title_str = core.norm_title_str
+_series_identity_key = core.series_identity_key
+_record_active_stream = playback.record_active_stream
+_broadcast_ws_user_data = playback.broadcast_ws_user_data
+# (CHANNEL_CACHE, ACTIVE_WS, SERIES_INFO_CACHE mapped to core.py)
+# CHANNEL_CACHE = {}
 ACTIVE_WS = set()
 _CHAN_LOCK = asyncio.Lock()
 _CHAN_REFRESHING = set()
@@ -369,38 +382,7 @@ def get_session(request: Request):
         raise HTTPException(status_code=401, detail="Unauthorized")
     return session
 
-_PLAYBACK_MEM = None
-
-def _get_pb_mem() -> dict:
-    global _PLAYBACK_MEM
-    if _PLAYBACK_MEM is None:
-        _PLAYBACK_MEM = load_json(PLAYBACK_FILE)
-    return _PLAYBACK_MEM
-
-def get_user_item_state(user_id: str, item_id: str) -> dict:
-    all_state = _get_pb_mem()
-    user_state = all_state.get(user_id, {}).get(item_id, {})
-    return {
-        "PlaybackPositionTicks": user_state.get("PlaybackPositionTicks", 0),
-        "PlayCount": user_state.get("PlayCount", 0),
-        "IsFavorite": user_state.get("IsFavorite", False),
-        "Played": user_state.get("Played", False),
-        "LastPlayedDate": user_state.get("LastPlayedDate")
-    }
-
-def update_user_item_state(user_id: str, item_id: str, updates: dict):
-    all_state = _get_pb_mem()
-    user_map = all_state.setdefault(user_id, {})
-    entry = user_map.setdefault(item_id, {
-        "PlaybackPositionTicks": 0,
-        "PlayCount": 0,
-        "IsFavorite": False,
-        "Played": False
-    })
-    entry.update(updates)
-    save_json(PLAYBACK_FILE, all_state)
-    return entry
-
+# (Playback memory & item state functions moved to core.py)
 # (XMLTV parsing functions moved to epg.py)
 
 # ---------------------------------------------------------
@@ -408,72 +390,7 @@ def update_user_item_state(user_id: str, item_id: str, updates: dict):
 # ---------------------------------------------------------
 # (System, Ping, Plugins & Capabilities moved to routers/auth_system.py)
 _get_public_base = core.get_public_base
-@app.post("/UserFavoriteItems/{item_id}")
-@app.post("/Users/{user_id}/FavoriteItems/{item_id}")
-async def mark_favorite(request: Request, item_id: str, user_id: str = ""):
-    session = get_session(request)
-    uid = session["user_id"]
-    app.state.tmap_dict = None
-    app.state.chan_list_dict = None
-    app.state.livetv_resp_cache = {}
-    app.state.cg_resp_cache = {}
-    app.state.lib_pool_cache = {}
-    extra_ids = []
-    if item_id.startswith(("sxm_", "sxmalb_")):
-        sid = item_id.split("~", 1)[0].split("_", 1)[1]
-        update_user_item_state(uid, f"sxm_{sid}", {"IsFavorite": True})
-        update_user_item_state(uid, f"sxmalb_{sid}", {"IsFavorite": True})
-        extra_ids.extend([f"sxm_{sid}", f"sxmalb_{sid}"])
-    entry = update_user_item_state(uid, item_id, {"IsFavorite": True})
-    res_dto = {
-        "Rating": 0.0,
-        "PlayedPercentage": 0.0,
-        "UnplayedItemCount": 0,
-        "PlaybackPositionTicks": int(entry.get("PlaybackPositionTicks") or 0),
-        "PlayCount": int(entry.get("PlayCount") or 0),
-        "IsFavorite": True,
-        "Likes": False,
-        "LastPlayedDate": entry.get("LastPlayedDate"),
-        "Played": bool(entry.get("Played", False)),
-        "Key": item_id,
-        "ItemId": item_id
-    }
-    _aio.create_task(_broadcast_ws_user_data(uid, item_id, res_dto, extra_ids=extra_ids))
-    return res_dto
-
-@app.delete("/UserFavoriteItems/{item_id}")
-@app.delete("/Users/{user_id}/FavoriteItems/{item_id}")
-async def unmark_favorite(request: Request, item_id: str, user_id: str = ""):
-    session = get_session(request)
-    uid = session["user_id"]
-    app.state.tmap_dict = None
-    app.state.chan_list_dict = None
-    app.state.livetv_resp_cache = {}
-    app.state.cg_resp_cache = {}
-    app.state.lib_pool_cache = {}
-    extra_ids = []
-    if item_id.startswith(("sxm_", "sxmalb_")):
-        sid = item_id.split("~", 1)[0].split("_", 1)[1]
-        update_user_item_state(uid, f"sxm_{sid}", {"IsFavorite": False})
-        update_user_item_state(uid, f"sxmalb_{sid}", {"IsFavorite": False})
-        extra_ids.extend([f"sxm_{sid}", f"sxmalb_{sid}"])
-    entry = update_user_item_state(uid, item_id, {"IsFavorite": False})
-    res_dto = {
-        "Rating": 0.0,
-        "PlayedPercentage": 0.0,
-        "UnplayedItemCount": 0,
-        "PlaybackPositionTicks": int(entry.get("PlaybackPositionTicks") or 0),
-        "PlayCount": int(entry.get("PlayCount") or 0),
-        "IsFavorite": False,
-        "Likes": False,
-        "LastPlayedDate": entry.get("LastPlayedDate"),
-        "Played": bool(entry.get("Played", False)),
-        "Key": item_id,
-        "ItemId": item_id
-    }
-    _aio.create_task(_broadcast_ws_user_data(uid, item_id, res_dto, extra_ids=extra_ids))
-    return res_dto
-
+# (Favorites endpoints moved to routers/playback.py)
 # (Authentication & Users endpoints moved to routers/auth_system.py)
 # ---------------------------------------------------------
 # 3. MOONBASE PLUGIN ENDPOINTS (CLIENT CONTROL & SYNC)
@@ -4920,421 +4837,7 @@ async def search_hints(request: Request, SearchTerm: str = Query(default=""), Li
 # ---------------------------------------------------------
 # SQLITE WATCH HISTORY, CONTINUE WATCHING & NEXT UP
 # ---------------------------------------------------------
-def _record_active_stream(request: Request, session: dict, item_id: str, ticks: int = 0, stopped: bool = False):
-    streams = getattr(app.state, "active_streams", None)
-    if not isinstance(streams, dict):
-        streams = {}
-        app.state.active_streams = streams
-    uid = session.get("user_id", "")
-    uname = session.get("username", uid)
-    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "")).split(",")[0].strip()
-    ua = (request.headers.get("X-Emby-Authorization") or request.headers.get("User-Agent") or "")
-    dev = "Mobile" if any(k in ua.lower() for k in ("mobile", "iphone", "ipad", "ios")) or ("android" in ua.lower() and "tv" not in ua.lower()) else ("Desktop" if "mozilla" in ua.lower() and "tv" not in ua.lower() else "TV")
-    skey = f"{uid}:{item_id}:{ip}"
-    if stopped:
-        for k_del in list(streams.keys()):
-            if k_del == skey or (k_del.startswith(f"{uid}:") and (not item_id or f":{item_id}:" in k_del)):
-                streams.pop(k_del, None)
-        return
-    title = item_id
-    stype = "Live TV" if item_id.startswith("live_") else ("Movie" if item_id.startswith("vod_") else "Episode")
-    rt_ticks = 0
-    if item_id.startswith("live_"):
-        for c in (CHANNEL_CACHE.get(uname) or {}).get("items") or []:
-            if c.get("Id") == item_id:
-                cp = (c.get("CurrentProgram") or {}).get("_RawTitle") or (c.get("CurrentProgram") or {}).get("Name") or ""
-                title = f"{c.get('Name', item_id)}" + (f" ({cp})" if cp else "")
-                break
-    else:
-        it = _find_item_any_cache(uid, item_id)
-        if not it:
-            for cached in SERIES_INFO_CACHE.values():
-                if item_id in cached.get("by_id", {}):
-                    it = cached["by_id"][item_id]
-                    break
-        if it:
-            rt_ticks = int(it.get("RunTimeTicks") or 0)
-            if it.get("Type") == "Episode":
-                sn = it.get("SeriesName") or ""
-                s_n = int(it.get("ParentIndexNumber") or 1)
-                e_n = int(it.get("IndexNumber") or 0)
-                title = f"{sn} - S{s_n:02d}E{e_n:02d} ({it.get('Name', '')})".strip()
-            else:
-                title = it.get("Name") or item_id
-    streams[skey] = {
-        "user": uname, "userId": uid, "itemId": item_id, "title": title,
-        "type": stype, "device": dev, "ip": ip, "ticks": ticks,
-        "runTimeTicks": rt_ticks, "updatedAt": time.time()
-    }
-
-@app.post("/Sessions/Playing")
-async def session_playing_start(request: Request):
-    session = get_session(request)
-    body = await request.json()
-    item_id = body.get("ItemId", "")
-    ticks = int(body.get("PositionTicks") or 0)
-    sub_idx = body.get("SubtitleStreamIndex")
-    sub_dict = {}
-    if sub_idx is not None:
-        try:
-            sub_dict["SubtitleStreamIndex"] = int(sub_idx)
-        except Exception:
-            pass
-    if item_id:
-        _record_active_stream(request, session, item_id, ticks=ticks)
-    if item_id:
-        _record_active_stream(request, session, item_id, stopped=True)
-    if item_id.startswith(("sxm_", "sxmalb_")):
-        sid = item_id.split("~", 1)[0].split("_", 1)[1]
-        now_sxm = datetime.now(timezone.utc).isoformat()
-        for k_sxm in (f"sxm_{sid}", f"sxmalb_{sid}"):
-            cur_sxm = get_user_item_state(session["user_id"], k_sxm)
-            update_user_item_state(session["user_id"], k_sxm, {"Played": True, "PlayCount": int(cur_sxm.get("PlayCount") or 0) + 1, "LastPlayedDate": now_sxm})
-    elif item_id and not item_id.startswith("live_"):
-        db.update_watch(session["user_id"], item_id, ticks=ticks)
-        if item_id.startswith("ep_") and item_id not in _CREDITS_MEM:
-            asyncio.create_task(_bg_detect_episode_credits(session, item_id))
-    return Response(status_code=204)
-
-def _resolve_item_runtime_ticks(uid: str, item_id: str, item_obj: dict = None) -> int:
-    exact_d = (getattr(app.state, "exact_dur_cache", None) or {}).get(item_id)
-    if exact_d and int(exact_d) > 10:
-        return int(exact_d) * 10_000_000
-    rt = int((item_obj or {}).get("RunTimeTicks") or 0)
-    if rt > 0:
-        return rt
-    for cached in SERIES_INFO_CACHE.values():
-        if item_id in cached.get("by_id", {}):
-            rt_c = int(cached["by_id"][item_id].get("RunTimeTicks") or 0)
-            if rt_c > 0:
-                return rt_c
-    return 0
-
-def _get_watched_threshold_ratio() -> float:
-    try:
-        g = admin_ui.load_json(admin_ui.ADMIN_CONFIG_FILE, admin_ui.DEFAULT_GLOBAL_CONFIG)
-        pct = int(g.get("watchedThresholdPct") or 85)
-        return max(0.50, min(0.99, pct / 100.0))
-    except Exception:
-        return 0.85
-
-@app.post("/Sessions/Playing/Progress")
-async def session_playing_progress(request: Request):
-    session = get_session(request)
-    uid = session["user_id"]
-    body = await request.json()
-    item_id = body.get("ItemId", "")
-    ticks = int(body.get("PositionTicks") or 0)
-    sub_dict = {}
-    if item_id:
-        _record_active_stream(request, session, item_id, ticks=ticks)
-    if item_id and not item_id.startswith(("live_", "sxm_", "sxmalb_")) and ticks > 0:
-        it_p = db.get_item_by_id(uid, item_id)
-        rt = _resolve_item_runtime_ticks(uid, item_id, it_p)
-        is_done = (rt > 0 and ticks >= rt * _get_watched_threshold_ratio())
-        now_iso_p = datetime.now(timezone.utc).isoformat()
-        if is_done:
-            _UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
-            db.update_watch(uid, item_id, ticks=0, played=True)
-            update_user_item_state(uid, item_id, {"PlaybackPositionTicks": 0, "Played": True, "PlayCount": 1, "_LiveWatched": True, "HideFromResume": False, "LastPlayedDate": now_iso_p, **sub_dict})
-            app.state.nextup_cache = {}
-        else:
-            db.update_watch(uid, item_id, ticks=ticks, played=False)
-            update_user_item_state(uid, item_id, {"PlaybackPositionTicks": ticks, "_LiveWatched": True, "HideFromResume": False, "LastPlayedDate": now_iso_p, **sub_dict})
-        if it_p and it_p.get("SeriesId"):
-            update_user_item_state(uid, it_p["SeriesId"], {"_LiveWatched": True, "HideFromResume": False})
-    return Response(status_code=204)
-
-@app.post("/Sessions/Playing/Stopped")
-@app.delete("/Sessions/Playing")
-async def session_playing_stopped(request: Request):
-    session = get_session(request)
-    uid = session["user_id"]
-    try:
-        body = await request.json()
-        if not isinstance(body, dict):
-            body = {}
-    except Exception:
-        body = {}
-    item_id = body.get("ItemId") or body.get("itemId") or request.query_params.get("ItemId") or request.query_params.get("itemId") or ""
-    ticks = int(body.get("PositionTicks") or body.get("positionTicks") or request.query_params.get("PositionTicks") or 0)
-    sub_idx = body.get("SubtitleStreamIndex") if body.get("SubtitleStreamIndex") is not None else request.query_params.get("SubtitleStreamIndex")
-    sub_dict = {}
-    if sub_idx is not None:
-        try:
-            sub_dict["SubtitleStreamIndex"] = int(sub_idx)
-        except Exception:
-            pass
-    if item_id:
-        _record_active_stream(request, session, item_id, stopped=True)
-    if item_id and not item_id.startswith(("live_", "sxm_", "sxmalb_")):
-        item = db.get_item_by_id(uid, item_id)
-        rt = _resolve_item_runtime_ticks(uid, item_id, item)
-        is_done = (rt > 0 and ticks >= rt * _get_watched_threshold_ratio())
-        now_iso_s = datetime.now(timezone.utc).isoformat()
-        _UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
-        db.update_watch(uid, item_id, ticks=(0 if is_done else ticks), played=is_done)
-        if is_done:
-            update_user_item_state(uid, item_id, {"PlaybackPositionTicks": 0, "Played": True, "PlayCount": 1, "LastPlayedDate": now_iso_s, **sub_dict})
-            app.state.nextup_cache = {}
-            asyncio.create_task(_broadcast_ws_user_data(uid, item_id, {"Played": True, "PlaybackPositionTicks": 0, "PlayCount": 1, "LastPlayedDate": now_iso_s}))
-        elif ticks > 0:
-            update_user_item_state(uid, item_id, {"PlaybackPositionTicks": ticks, "Played": False, "LastPlayedDate": now_iso_s, **sub_dict})
-    return Response(status_code=204)
-
-async def _broadcast_ws_user_data(uid: str, item_id: str, ud_dict: dict, extra_ids: list = None):
-    if not ACTIVE_WS:
-        return
-    all_ids = [item_id] + [x for x in (extra_ids or []) if x and x != item_id]
-    ud_entries = [{
-        "ItemId": iid_w,
-        "Key": iid_w,
-        "PlaybackPositionTicks": ud_dict.get("PlaybackPositionTicks", 0),
-        "PlayCount": ud_dict.get("PlayCount", 0),
-        "IsFavorite": bool(ud_dict.get("IsFavorite", False)),
-        "Played": bool(ud_dict.get("Played", False)),
-        "LastPlayedDate": ud_dict.get("LastPlayedDate")
-    } for iid_w in all_ids]
-    msg = json.dumps({
-        "MessageType": "UserDataChanged",
-        "MessageId": uuid.uuid4().hex,
-        "ServerId": SERVER_ID,
-        "Data": {
-            "UserId": uid,
-            "UserDataList": ud_entries
-        }
-    })
-    lib_msg = json.dumps({
-        "MessageType": "LibraryChanged",
-        "MessageId": uuid.uuid4().hex,
-        "ServerId": SERVER_ID,
-        "Data": {"ItemsUpdated": all_ids, "ItemsAdded": [], "ItemsRemoved": [], "FoldersUpdated": [SERIES_VIEW_ID, MOVIES_VIEW_ID]}
-    })
-    for ws in list(ACTIVE_WS):
-        try:
-            await ws.send_text(msg)
-        except Exception:
-            ACTIVE_WS.discard(ws)
-
-async def _bg_hydrate_and_push_next_ep(session: dict, uid: str, sid_m: str, cur_pos: tuple, now_iso_mp: str):
-    try:
-        s_num = sid_m.replace("series_", "")
-        _, all_eps, _ = await _fetch_series_detail_locked(session, s_num, f"{session['username']}_{s_num}")
-        if not all_eps:
-            return
-        for _cand_m in all_eps:
-            _cp = (int(_cand_m.get("ParentIndexNumber") or 0), int(_cand_m.get("IndexNumber") or 0))
-            if _cp <= cur_pos:
-                continue
-            _st_cm = await asyncio.to_thread(db.get_watch_state, uid, _cand_m["Id"])
-            if not _st_cm or not _st_cm.get("played"):
-                _nxt = dict(_cand_m)
-                _nxt["ParentBackdropItemId"] = sid_m
-                _nxt["ParentBackdropImageTags"] = [f"bd_{sid_m}"]
-                _nxt.pop("BackdropImageTags", None)
-                _nxt["UserData"] = {"PlaybackPositionTicks": (_st_cm.get("ticks", 0) if _st_cm else 0), "Played": False, "LastPlayedDate": now_iso_mp}
-                _nuc = getattr(app.state, "nextup_cache", None)
-                if isinstance(_nuc, dict) and uid in _nuc:
-                    _cur_l = [x for x in _nuc[uid].get("items", []) if x.get("SeriesId") != sid_m]
-                    _nuc[uid]["items"] = [_nxt] + _cur_l
-                    _nuc[uid]["ts"] = time.time()
-                await _broadcast_ws_user_data(uid, _nxt["Id"], _nxt["UserData"])
-                break
-    except Exception:
-        pass
-
-async def _expand_season_or_series_eps(session: dict, item_id: str) -> list:
-    if item_id.startswith("season_"):
-        parts = item_id.split("_")
-        if len(parts) >= 3:
-            _, all_eps, _ = await fetch_series_detail(session, parts[1])
-            return [e for e in all_eps if e.get("SeasonId") == item_id]
-    elif item_id.startswith("series_"):
-        s_num = item_id.replace("series_", "")
-        _, all_eps, _ = await fetch_series_detail(session, s_num)
-        return list(all_eps)
-    return []
-
-@app.post("/UserPlayedItems/{item_id}")
-@app.post("/Users/{user_id}/PlayedItems/{item_id}")
-async def mark_item_played(request: Request, item_id: str, user_id: str = ""):
-    session = get_session(request)
-    uid = session["user_id"]
-    now_iso_mp = datetime.now(timezone.utc).isoformat()
-    _UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
-    if item_id.startswith(("season_", "series_")):
-        child_eps = await _expand_season_or_series_eps(session, item_id)
-        def _bulk_play():
-            all_state = _get_pb_mem()
-            u_map = all_state.setdefault(uid, {})
-            u_map.setdefault(item_id, {"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": False, "Played": False}).update({"PlaybackPositionTicks": 0, "Played": True, "PlayCount": 1, "LastPlayedDate": now_iso_mp})
-            sid_bulk = f"series_{item_id.split('_')[1]}" if item_id.startswith("season_") else item_id
-            u_map.setdefault(sid_bulk, {"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": False, "Played": False}).update({"_LiveWatched": True, "HideFromResume": False})
-            for ep_o in child_eps:
-                eid_b = ep_o["Id"]
-                db.upsert_single_item(uid, ep_o)
-                db.update_watch(uid, eid_b, ticks=0, played=True)
-                u_map.setdefault(eid_b, {"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": False, "Played": False}).update({"PlaybackPositionTicks": 0, "Played": True, "PlayCount": 1, "LastPlayedDate": now_iso_mp})
-                for _alt_b in (ep_o.get("_AltSources") or []):
-                    if _alt_b.get("id") and _alt_b["id"] != eid_b:
-                        db.update_watch(uid, _alt_b["id"], ticks=0, played=True)
-            save_json(PLAYBACK_FILE, all_state)
-        await asyncio.to_thread(_bulk_play)
-        _UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
-        app.state.nextup_cache = {}
-        res_ud = {"Played": True, "PlaybackPositionTicks": 0, "PlayCount": 1, "LastPlayedDate": now_iso_mp}
-        asyncio.create_task(_broadcast_ws_user_data(uid, item_id, res_ud, [e["Id"] for e in child_eps]))
-        return res_ud
-    it_mp = None
-    for cached in SERIES_INFO_CACHE.values():
-        if item_id in cached["by_id"]:
-            it_mp = cached["by_id"][item_id]
-            break
-    if not it_mp:
-        it_mp = await asyncio.to_thread(db.get_item_by_id, uid, item_id)
-
-    def _persist_played_sync():
-        if it_mp:
-            db.upsert_single_item(uid, it_mp)
-        db.update_watch(uid, item_id, ticks=0, played=True)
-        for _alt_p in ((it_mp or {}).get("_AltSources") or []):
-            if _alt_p.get("id") and _alt_p["id"] != item_id:
-                db.update_watch(uid, _alt_p["id"], ticks=0, played=True)
-        all_state = _get_pb_mem()
-        u_map = all_state.setdefault(uid, {})
-        u_map.setdefault(item_id, {"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": False, "Played": False}).update(
-            {"PlaybackPositionTicks": 0, "Played": True, "PlayCount": 1, "LastPlayedDate": now_iso_mp}
-        )
-        if it_mp and it_mp.get("SeriesId"):
-            u_map.setdefault(it_mp["SeriesId"], {"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": False, "Played": False}).update(
-                {"_LiveWatched": True, "HideFromResume": False}
-            )
-            if isinstance(u_map.get("__emby_nu_ep_ids__"), list):
-                u_map["__emby_nu_ep_ids__"] = [x for x in u_map["__emby_nu_ep_ids__"] if x != item_id]
-        save_json(PLAYBACK_FILE, all_state)
-
-    asyncio.create_task(asyncio.to_thread(_persist_played_sync))
-
-    _nuc = getattr(app.state, "nextup_cache", None)
-    found_next_in_ram = False
-    if isinstance(_nuc, dict) and uid in _nuc:
-        _cur_list = [x for x in _nuc[uid].get("items", []) if x.get("Id") != item_id]
-        if it_mp and it_mp.get("SeriesId"):
-            _sid_m = it_mp["SeriesId"]
-            _cur_pos = (int(it_mp.get("ParentIndexNumber") or 0), int(it_mp.get("IndexNumber") or 0))
-            _eps_m = (getattr(app.state, "eps_by_ser_mem", None) or {}).get(_sid_m) or {}
-            if _eps_m:
-                _sorted_m = sorted(_eps_m.values(), key=lambda x: (int(x.get("ParentIndexNumber") or 1), int(x.get("IndexNumber") or 1)))
-                for _cand_m in _sorted_m:
-                    _cp = (int(_cand_m.get("ParentIndexNumber") or 0), int(_cand_m.get("IndexNumber") or 0))
-                    if _cp <= _cur_pos:
-                        continue
-                    _st_cm = await asyncio.to_thread(db.get_watch_state, uid, _cand_m["Id"])
-                    if not _st_cm or not _st_cm.get("played"):
-                        _nxt = dict(_cand_m)
-                        _nxt["ParentBackdropItemId"] = _sid_m
-                        _nxt["ParentBackdropImageTags"] = [f"bd_{_sid_m}"]
-                        _nxt.pop("BackdropImageTags", None)
-                        _nxt["UserData"] = {"PlaybackPositionTicks": (_st_cm.get("ticks", 0) if _st_cm else 0), "Played": False, "LastPlayedDate": now_iso_mp}
-                        _cur_list = [_nxt] + [x for x in _cur_list if x.get("SeriesId") != _sid_m]
-                        found_next_in_ram = True
-                        break
-            if not found_next_in_ram:
-                asyncio.create_task(_bg_hydrate_and_push_next_ep(session, uid, _sid_m, _cur_pos, now_iso_mp))
-        _nuc[uid]["items"] = _cur_list
-        _nuc[uid]["ts"] = time.time()
-    res_ud = {"Played": True, "PlaybackPositionTicks": 0, "PlayCount": 1, "LastPlayedDate": now_iso_mp}
-    asyncio.create_task(_broadcast_ws_user_data(uid, item_id, res_ud))
-    return res_ud
-
-@app.delete("/UserPlayedItems/{item_id}")
-@app.delete("/Users/{user_id}/PlayedItems/{item_id}")
-async def mark_item_unplayed(request: Request, item_id: str, user_id: str = ""):
-    session = get_session(request)
-    uid = session["user_id"]
-    _UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
-    if item_id.startswith(("season_", "series_")):
-        child_eps = await _expand_season_or_series_eps(session, item_id)
-        def _bulk_unplay():
-            all_state = _get_pb_mem()
-            u_map = all_state.setdefault(uid, {})
-            u_map.setdefault(item_id, {"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": False, "Played": False}).update({"PlaybackPositionTicks": 0, "Played": False, "PlayCount": 0})
-            for ep_o in child_eps:
-                eid_b = ep_o["Id"]
-                db.update_watch(uid, eid_b, ticks=0, played=False)
-                u_map.setdefault(eid_b, {"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": False, "Played": False}).update({"PlaybackPositionTicks": 0, "Played": False, "PlayCount": 0})
-                for _alt_b in (ep_o.get("_AltSources") or []):
-                    if _alt_b.get("id") and _alt_b["id"] != eid_b:
-                        db.update_watch(uid, _alt_b["id"], ticks=0, played=False)
-            save_json(PLAYBACK_FILE, all_state)
-        await asyncio.to_thread(_bulk_unplay)
-        _UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
-        app.state.nextup_cache = {}
-        res_ud = {"Played": False, "PlaybackPositionTicks": 0, "PlayCount": 0}
-        asyncio.create_task(_broadcast_ws_user_data(uid, item_id, res_ud, [e["Id"] for e in child_eps]))
-        return res_ud
-    db.update_watch(uid, item_id, ticks=0, played=False)
-    _it_alt_u = db.get_item_by_id(uid, item_id) or {}
-    for _alt_u in (_it_alt_u.get("_AltSources") or []):
-        if _alt_u.get("id") and _alt_u["id"] != item_id:
-            db.update_watch(uid, _alt_u["id"], ticks=0, played=False)
-    update_user_item_state(uid, item_id, {"PlaybackPositionTicks": 0, "Played": False, "PlayCount": 0})
-    app.state.nextup_cache = {}
-    res_ud = {"Played": False, "PlaybackPositionTicks": 0, "PlayCount": 0}
-    asyncio.create_task(_broadcast_ws_user_data(uid, item_id, res_ud))
-    return res_ud
-
-async def _attach_home_backdrops(session: dict, items: list):
-    if not items:
-        return items
-    _, vod_by_id = await fetch_dispatcharr_vod(session)
-    _, ser_by_id = await fetch_dispatcharr_series(session)
-    out = []
-    for raw in items:
-        it = dict(raw)
-        iid = it.get("Id", "")
-        sid = it.get("SeriesId", "")
-        live = vod_by_id.get(iid) or ser_by_id.get(iid)
-        if live:
-            if not it.get("BackdropImageTags") and live.get("BackdropImageTags"):
-                it["BackdropImageTags"] = list(live["BackdropImageTags"])
-            if not (it.get("ImageTags") or {}).get("Primary") and (live.get("ImageTags") or {}).get("Primary"):
-                it.setdefault("ImageTags", {})["Primary"] = live["ImageTags"]["Primary"]
-        if sid:
-            it["ParentBackdropItemId"] = sid
-            it["ParentBackdropImageTags"] = [f"bd_{sid}"]
-            it.pop("BackdropImageTags", None)
-        else:
-            it["BackdropImageTags"] = [f"bd_{iid}"]
-        out.append(it)
-    return out
-
-@app.delete("/PlayingItems/{item_id}")
-@app.delete("/Users/{user_id}/PlayingItems/{item_id}")
-async def remove_from_continue_watching(request: Request, item_id: str, user_id: str = ""):
-    session = get_session(request)
-    uid = session["user_id"]
-    db.update_watch(uid, item_id, ticks=0)
-    update_user_item_state(uid, item_id, {"PlaybackPositionTicks": 0, "HideFromResume": True})
-    it = db.get_item_by_id(uid, item_id)
-    if it:
-        sn_hide = _norm_title_str(it.get("SeriesName") or (it.get("Name") if it.get("Type") == "Series" else "") or "")
-        if sn_hide:
-            _pb_h = _get_pb_mem().setdefault(uid, {})
-            _hn_list = set(_pb_h.get("__emby_hidden_norms__") or [])
-            _hn_list.add(sn_hide)
-            _pb_h["__emby_hidden_norms__"] = sorted(_hn_list)
-            save_json(PLAYBACK_FILE, _get_pb_mem())
-        if it.get("SeriesId"):
-            update_user_item_state(uid, it["SeriesId"], {"HideFromResume": True})
-    _nuc = getattr(app.state, "nextup_cache", None)
-    if isinstance(_nuc, dict) and uid in _nuc:
-        _ser_hide = it.get("SeriesId") if it else None
-        _nuc[uid]["items"] = [x for x in _nuc[uid].get("items", []) if x.get("Id") != item_id and (not _ser_hide or x.get("SeriesId") != _ser_hide)]
-        _nuc[uid]["ts"] = time.time()
-    res_ud = {"PlaybackPositionTicks": 0, "HideFromResume": True, "Played": False}
-    asyncio.create_task(_broadcast_ws_user_data(uid, item_id, res_ud))
-    return res_ud
+# (Sessions Playing/Progress/Stopped & PlayedItems moved to routers/playback.py)
 
 @app.get("/UserItems/Resume")
 @app.get("/Users/{user_id}/Items/Resume")
@@ -5851,6 +5354,7 @@ async def _start_periodic_sync():
     except Exception:
         pass
     asyncio.create_task(_periodic_dispatcharr_sync_loop())
+    playback.init_playback_hooks(find_item_fn=_find_item_any_cache, fetch_series_detail_fn=fetch_series_detail, detect_credits_fn=_bg_detect_episode_credits, credits_mem=_CREDITS_MEM)
     await discovery.start_discovery_server(_get_server_broadcast_url, lambda: SERVER_ID, _get_server_name)
     async def _warm_guide_loop():
         while True:
