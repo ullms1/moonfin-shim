@@ -1,3 +1,5 @@
+import core
+from routers import auth_system
 import discovery
 import epg
 
@@ -35,6 +37,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone, timedelta
 
 app = FastAPI(title="Dispatcharr-Moonfin Shim")
+app.include_router(auth_system.router)
 from urllib.parse import urlencode, parse_qsl
 
 _RAW_TO_UUID = {}
@@ -403,93 +406,8 @@ def update_user_item_state(user_id: str, item_id: str, updates: dict):
 # ---------------------------------------------------------
 # 1. SERVER DISCOVERY, PING & PLAYBACK REPORTING
 # ---------------------------------------------------------
-def _get_public_base(request: Request) -> str:
-    env_pub = (os.getenv("SHIM_PUBLIC_URL") or "").strip().rstrip("/")
-    if not admin_ui.is_lan_request(request):
-        host = (request.headers.get("x-forwarded-host") or request.headers.get("host") or "").split(",")[0].strip()
-        xf_proto = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
-        if host:
-            h_only = host.split(":")[0].lower()
-            is_ip_or_local = h_only.replace(".", "").isdigit() or h_only.endswith((".local", ".lan", ".internal")) or h_only == "localhost"
-            proto = xf_proto if xf_proto in ("http", "https") else ("http" if is_ip_or_local else "https")
-            return f"{proto}://{host}".rstrip("/")
-        if env_pub:
-            return env_pub
-    return env_pub or "http://192.168.0.200:8097"
-
-@app.get("/System/Info/Public")
-@app.get("/System/Info")
-async def system_info(request: Request):
-    return {
-        "LocalAddress": _get_public_base(request),
-        "ServerName": _get_server_name(),
-        "Version": "10.11.0",
-        "ProductName": "Jellyfin Server",
-        "OperatingSystem": "Linux",
-        "Id": "d15047c4-0000-4000-8000-000000000001",
-        "StartupWizardCompleted": True
-    }
-
-@app.get("/Plugins")
-async def get_plugins(request: Request):
-    return [
-        {
-            "Name": "Open Subtitles",
-            "Version": "20.0.0.0",
-            "Description": "Search and download subtitles via Moonfin Shim",
-            "Id": "4b9ed42f-5185-48b5-9803-6ff2989014c4",
-            "CanUninstall": False,
-            "HasImage": False,
-            "Status": "Active"
-        },
-        {
-            "Name": "Moonfin",
-            "Version": "3.1.1.0",
-            "Description": "Moonfin Server Plugin",
-            "Id": "8a1b2c3d-4e5f-6789-abcd-ef0123456789",
-            "CanUninstall": False,
-            "HasImage": False,
-            "Status": "Active"
-        }
-    ]
-
-@app.get("/Localization/Options")
-async def get_localization_options(request: Request):
-    return [
-        {"Name": "English", "Value": "eng"},
-        {"Name": "Spanish", "Value": "spa"},
-        {"Name": "French", "Value": "fre"},
-        {"Name": "German", "Value": "ger"},
-        {"Name": "Italian", "Value": "ita"},
-        {"Name": "Portuguese", "Value": "por"},
-        {"Name": "Japanese", "Value": "jpn"},
-        {"Name": "Korean", "Value": "kor"}
-    ]
-
-@app.get("/System/Ping")
-@app.post("/System/Ping")
-async def system_ping():
-    return Response(content="Jellyfin Server", media_type="text/plain")
-
-@app.get("/Branding/Configuration")
-async def branding_config():
-    return {"LoginDisclaimer": "", "CustomCss": "", "SplashscreenEnabled": False}
-
-@app.get("/System/Configuration/encoding")
-async def encoding_config():
-    return {"EnableHardwareEncoding": False}
-
-@app.post("/Sessions/Capabilities")
-@app.post("/Sessions/Capabilities/Full")
-@app.post("/ClientLog/Document")
-async def empty_ok():
-    return Response(status_code=204)
-
-
-
-
-
-
+# (System, Ping, Plugins & Capabilities moved to routers/auth_system.py)
+_get_public_base = core.get_public_base
 @app.post("/UserFavoriteItems/{item_id}")
 @app.post("/Users/{user_id}/FavoriteItems/{item_id}")
 async def mark_favorite(request: Request, item_id: str, user_id: str = ""):
@@ -556,193 +474,7 @@ async def unmark_favorite(request: Request, item_id: str, user_id: str = ""):
     _aio.create_task(_broadcast_ws_user_data(uid, item_id, res_dto, extra_ids=extra_ids))
     return res_dto
 
-# ---------------------------------------------------------
-# 2. AUTHENTICATION & USERS
-# ---------------------------------------------------------
-@app.get("/Users/Public")
-async def users_public():
-    return []
-
-def _build_user_dto(username: str, user_id: str):
-    return {
-        "Name": username,
-        "ServerId": "d15047c4-0000-4000-8000-000000000001",
-        "Id": user_id,
-        "HasPassword": True,
-        "HasConfiguredPassword": True,
-        "HasConfiguredEasyPassword": False,
-        "EnableAutoLogin": False,
-        "Configuration": {
-            "PlayDefaultAudioTrack": True,
-            "SubtitleLanguagePreference": "eng",
-            "DisplayMissingEpisodes": False,
-            "GroupedFolders": [],
-            "SubtitleMode": "None",
-            "DisplayCollectionsView": False,
-            "EnableLocalPassword": False,
-            "OrderedViews": [],
-            "LatestItemsExcludes": [],
-            "MyMediaExcludes": [],
-            "HidePlayedInLatest": True,
-            "RememberAudioSelections": True,
-            "RememberSubtitleSelections": False,
-            "EnableNextEpisodeAutoPlay": True,
-            "CastReceiverId": ""
-        },
-        "Policy": {
-            "IsAdministrator": True,
-            "IsHidden": False,
-            "IsDisabled": False,
-            "BlockedTags": [],
-            "AllowedTags": [],
-            "EnableUserPreferenceAccess": True,
-            "AccessSchedules": [],
-            "BlockUnratedItems": [],
-            "EnableRemoteControlOfOtherUsers": False,
-            "EnableSharedDeviceControl": True,
-            "EnableRemoteAccess": True,
-            "EnableLiveTvManagement": dvr.user_has_dvr_access_sync({"user_id": user_id, "username": username}),
-            "EnableLiveTvAccess": True,
-            "EnableMediaPlayback": True,
-            "EnableAudioPlaybackTranscoding": True,
-            "EnableVideoPlaybackTranscoding": True,
-            "EnablePlaybackRemuxing": True,
-            "ForceRemoteSourceTranscoding": False,
-            "EnableContentDeletion": False,
-            "EnableContentDeletionFromFolders": [],
-            "EnableContentDownloading": True,
-            "EnableSyncTranscoding": True,
-            "EnableMediaConversion": True,
-            "EnabledDevices": [],
-            "EnableAllDevices": True,
-            "EnabledChannels": [],
-            "EnableAllChannels": True,
-            "EnabledFolders": [],
-            "EnableAllFolders": True,
-            "InvalidLoginAttemptCount": 0,
-            "LoginAttemptsBeforeLockout": -1,
-            "MaxActiveSessions": 0,
-            "EnablePublicSharing": False,
-            "BlockedMediaFolders": [],
-            "BlockedChannels": [],
-            "RemoteClientBitrateLimit": 0,
-            "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
-            "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
-            "SyncPlayAccess": "CreateAndJoinGroups"
-        }
-    }
-
-@app.get("/Users/Me")
-@app.get("/Users/{user_id}")
-async def get_user(request: Request, user_id: str = "me"):
-    session = get_session(request)
-    return _build_user_dto(session["username"], session["user_id"])
-
-@app.post("/Users/AuthenticateByName")
-async def authenticate_by_name(request: Request):
-    try:
-        body = await request.json()
-    except Exception:
-        body = dict(await request.form())
-    username = (body.get("Username") or body.get("username") or request.query_params.get("Username") or "").strip()
-    password = body.get("Pw") or body.get("Password") or body.get("password") or request.query_params.get("Pw") or ""
-
-    async with httpx.AsyncClient() as client:
-        resp = await client.get(
-            f"{DISPATCHARR_URL}/player_api.php",
-            params={"username": username, "password": password}
-        )
-        if resp.status_code != 200:
-            raise HTTPException(status_code=401, detail="Dispatcharr unreachable")
-        
-        xc_data = resp.json()
-        if xc_data.get("user_info", {}).get("auth") != 1:
-            raise HTTPException(status_code=401, detail="Invalid credentials")
-
-    user_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"dispatcharr-{username}"))
-    token = uuid.uuid4().hex
-
-    sessions = load_json(SESSIONS_FILE)
-    sessions[token] = {
-        "user_id": user_id,
-        "username": username,
-        "password": password
-    }
-    save_json(SESSIONS_FILE, sessions)
-
-    _pub_sid = "d15047c4-0000-4000-8000-000000000001"
-    return {
-        "User": {
-            "Name": username,
-            "ServerId": _pub_sid,
-            "Id": user_id,
-            "HasPassword": True,
-            "HasConfiguredPassword": True,
-            "HasConfiguredEasyPassword": False,
-            "EnableAutoLogin": False,
-            "Configuration": {
-                "PlayDefaultAudioTrack": True,
-                "SubtitleLanguagePreference": "eng",
-                "DisplayMissingEpisodes": False,
-                "GroupedFolders": [],
-                "SubtitleMode": "None",
-                "DisplayCollectionsView": False,
-                "EnableLocalPassword": False,
-                "OrderedViews": [],
-                "LatestItemsExcludes": [],
-                "MyMediaExcludes": [],
-                "HidePlayedInLatest": True,
-                "RememberAudioSelections": True,
-                "RememberSubtitleSelections": True,
-                "EnableNextEpisodeAutoPlay": True,
-                "CastReceiverId": ""
-            },
-            "Policy": {
-                "IsAdministrator": True,
-                "IsHidden": False,
-                "IsDisabled": False,
-                "BlockedTags": [],
-                "AllowedTags": [],
-                "EnableUserPreferenceAccess": True,
-                "AccessSchedules": [],
-                "BlockUnratedItems": [],
-                "EnableRemoteControlOfOtherUsers": False,
-                "EnableSharedDeviceControl": True,
-                "EnableRemoteAccess": True,
-                "EnableLiveTvManagement": dvr.user_has_dvr_access_sync({"user_id": user_id, "username": username}),
-                "EnableLiveTvAccess": True,
-                "EnableMediaPlayback": True,
-                "EnableAudioPlaybackTranscoding": True,
-                "EnableVideoPlaybackTranscoding": True,
-                "EnablePlaybackRemuxing": True,
-                "ForceRemoteSourceTranscoding": False,
-                "EnableContentDeletion": False,
-                "EnableContentDeletionFromFolders": [],
-                "EnableContentDownloading": True,
-                "EnableSyncTranscoding": True,
-                "EnableMediaConversion": True,
-                "EnabledDevices": [],
-                "EnableAllDevices": True,
-                "EnabledChannels": [],
-                "EnableAllChannels": True,
-                "EnabledFolders": [],
-                "EnableAllFolders": True,
-                "InvalidLoginAttemptCount": 0,
-                "LoginAttemptsBeforeLockout": -1,
-                "MaxActiveSessions": 0,
-                "EnablePublicSharing": False,
-                "BlockedMediaFolders": [],
-                "BlockedChannels": [],
-                "RemoteClientBitrateLimit": 0,
-                "AuthenticationProviderId": "Jellyfin.Server.Implementations.Users.DefaultAuthenticationProvider",
-                "PasswordResetProviderId": "Jellyfin.Server.Implementations.Users.DefaultPasswordResetProvider",
-                "SyncPlayAccess": "CreateAndJoinGroups"
-            }
-        },
-        "AccessToken": token,
-        "ServerId": _pub_sid
-    }
-
+# (Authentication & Users endpoints moved to routers/auth_system.py)
 # ---------------------------------------------------------
 # 3. MOONBASE PLUGIN ENDPOINTS (CLIENT CONTROL & SYNC)
 # ---------------------------------------------------------
@@ -1421,30 +1153,7 @@ async def moonfin_stubs():
 # ---------------------------------------------------------
 # 4. HOME VIEWS & DISPATCHARR DATA FETCHERS (LIVE TV + VOD)
 # ---------------------------------------------------------
-@app.get("/Users/{user_id}/Views")
-@app.get("/DisplayPreferences/{dp_id}")
-@app.post("/DisplayPreferences/{dp_id}")
-async def get_display_preferences(request: Request, dp_id: str, userId: str = Query(default=""), client: str = Query(default="emby")):
-    session = get_session(request)
-    uid = userId or session["user_id"]
-    res = admin_ui.resolve_settings_for_user(uid, "tv")
-    order_list = res.get("homeRowOrder") or ["resume", "livetv", "smalllibrarytiles", "recentlyreleased"]
-    custom = {f"homesection{i}": rtype for i, rtype in enumerate(order_list[:15])}
-    return {
-        "Id": dp_id,
-        "SortBy": "SortName",
-        "SortOrder": "Ascending",
-        "RememberIndexing": False,
-        "PrimaryImageHeight": 250,
-        "PrimaryImageWidth": 250,
-        "CustomPrefs": custom,
-        "ScrollDirection": "Horizontal",
-        "ShowBackdrop": True,
-        "RememberSorting": False,
-        "ShowSidebar": False,
-        "Client": client
-    }
-
+# (DisplayPreferences moved to routers/auth_system.py)
 @app.get("/UserViews")
 async def get_user_views(request: Request, user_id: str = ""):
     session = get_session(request)
