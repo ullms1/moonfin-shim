@@ -273,6 +273,37 @@ async def root_setup_redirect(request: Request):
         raise HTTPException(status_code=404, detail="Not Found")
     return RedirectResponse(url="/admin", status_code=302)
 SERVER_ID = "d15047c4-0000-4000-8000-000000000001"
+
+def _get_server_name() -> str:
+    try:
+        g = admin_ui.load_json(admin_ui.ADMIN_CONFIG_FILE, {})
+        if g.get("serverName"):
+            return g["serverName"].strip()
+    except Exception:
+        pass
+    return (os.getenv("SERVER_NAME") or "Moonfin Dispatcharr").strip()
+
+def _get_server_broadcast_url() -> str:
+    try:
+        g = admin_ui.load_json(admin_ui.ADMIN_CONFIG_FILE, {})
+        if g.get("serverPublicUrl"):
+            return g["serverPublicUrl"].strip().rstrip("/")
+    except Exception:
+        pass
+    env_u = (os.getenv("SHIM_PUBLIC_URL") or "").strip().rstrip("/")
+    if env_u:
+        return env_u
+    # Dynamic LAN IP detection fallback
+    try:
+        import socket
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        local_ip = s.getsockname()[0]
+        s.close()
+        return f"http://{local_ip}:8097"
+    except Exception:
+        return "http://localhost:8097"
+
 LIVETV_VIEW_ID = "d15047c4-11b3-4000-8000-000000000002"
 MOVIES_VIEW_ID = "d15047c4-00b1-4000-8000-000000000003"
 SERIES_VIEW_ID = "d15047c4-53b1-4000-8000-000000000004"
@@ -498,7 +529,7 @@ def _get_public_base(request: Request) -> str:
 async def system_info(request: Request):
     return {
         "LocalAddress": _get_public_base(request),
-        "ServerName": "Moonfin Dispatcharr",
+        "ServerName": _get_server_name(),
         "Version": "10.11.0",
         "ProductName": "Jellyfin Server",
         "OperatingSystem": "Linux",
@@ -6274,19 +6305,18 @@ async def _start_periodic_sync():
     asyncio.create_task(_periodic_dispatcharr_sync_loop())
     class _DiscoveryProto(asyncio.DatagramProtocol):
         def __init__(self):
-            pub_url = (os.getenv("SHIM_PUBLIC_URL") or "http://192.168.0.200:8097").strip().rstrip("/")
-            self.payload = json.dumps({
-                "Address": pub_url,
-                "Id": "d15047c4000040008000000000000001",
-                "Name": "Moonfin Dispatcharr"
-            }).encode("utf-8")
             self.transport = None
         def connection_made(self, transport):
             self.transport = transport
         def datagram_received(self, data, addr):
             msg = data.decode("utf-8", "ignore").lower()
             if ("jellyfinserver" in msg or "embyserver" in msg) and self.transport:
-                self.transport.sendto(self.payload, addr)
+                dynamic_payload = json.dumps({
+                    "Address": _get_server_broadcast_url(),
+                    "Id": SERVER_ID.replace("-", ""),
+                    "Name": _get_server_name()
+                }).encode("utf-8")
+                self.transport.sendto(dynamic_payload, addr)
     try:
         await asyncio.get_running_loop().create_datagram_endpoint(_DiscoveryProto, local_addr=("0.0.0.0", 7359), allow_broadcast=True)
         print("[DISCOVERY] Listening on UDP 7359")

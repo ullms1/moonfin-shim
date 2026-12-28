@@ -203,6 +203,8 @@ async def broadcast_settings_update():
 async def get_admin_state():
     g = _ensure_v2_config(load_json(ADMIN_CONFIG_FILE, DEFAULT_GLOBAL_CONFIG))
     if not (g.get("dispatcharrUrl") or "").strip(): g["dispatcharrUrl"] = os.getenv("DISPATCHARR_URL", "").strip()
+    if not (g.get("serverName") or "").strip(): g["serverName"] = os.getenv("SERVER_NAME", "Moonfin Dispatcharr").strip()
+    if not (g.get("serverPublicUrl") or "").strip(): g["serverPublicUrl"] = os.getenv("SHIM_PUBLIC_URL", "").strip()
     if not (g.get("dispatcharrApiKey") or "").strip(): g["dispatcharrApiKey"] = os.getenv("DISPATCHARR_API_KEY", "").strip()
     if not (g.get("dispatcharrUser") or "").strip(): g["dispatcharrUser"] = os.getenv("DISPATCHARR_USER", "").strip()
     if not (g.get("dispatcharrPass") or "").strip(): g["dispatcharrPass"] = os.getenv("DISPATCHARR_PASS", "").strip()
@@ -1235,6 +1237,8 @@ function buildShell(){
         '<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1f2937;padding-bottom:8px;margin-bottom:12px"><h3 style="margin:0;border:none;padding:0">Active Streams <span id="streamCountBadge" style="color:#38bdf8;font-size:.84rem">(0)</span></h3><button type="button" class="sec" onclick="refreshStreams()">Refresh</button></div><div id="activeStreamsBox" style="font-size:.84rem;color:#94a3b8">No active streams right now.</div></div>' +
         '<div class="card"><h3>Connection &amp; API Keys</h3><div class="grid">' +
         '<div class="item"><div class="item-l"><span>Dispatcharr URL (e.g. http://192.168.0.211:9191)</span><input type="text" id="dispatcharrUrl" placeholder="http://192.168.0.211:9191"></div></div>' +
+        '<div class="item"><div class="item-l"><span>Server Broadcast Name</span><input type="text" id="serverName" placeholder="Moonfin Dispatcharr"></div></div>' +
+        '<div class="item"><div class="item-l"><span>Server Public URL (optional for discovery)</span><input type="text" id="serverPublicUrl" placeholder="http://192.168.0.x:8097"></div></div>' +
         '<div class="item"><div class="item-l"><span>Dispatcharr API Key</span><div style="display:flex;gap:6px"><input type="password" id="dispatcharrApiKey"><button type="button" class="sec" onclick="toggleKeyVis(\'dispatcharrApiKey\',this)">👁</button></div></div></div>' +
         '<div class="item"><div class="item-l"><span>Dispatcharr Username</span><input type="text" id="dispatcharrUser" placeholder="username"></div></div>' +
         '<div class="item"><div class="item-l"><span>Dispatcharr Password</span><div style="display:flex;gap:6px"><input type="password" id="dispatcharrPass"><button type="button" class="sec" onclick="toggleKeyVis(\'dispatcharrPass\',this)">👁</button></div></div></div>' +
@@ -1402,6 +1406,8 @@ async function load(){
   const g = state.global, sg = document.getElementById("srvGrid");
   if(sg){ sg.innerHTML = ""; SRV_GROUPS.forEach(([gTitle, items], gi) => { const subH = el("div", "", [gTitle]); subH.style.cssText = "font-size:.82rem;font-weight:700;color:#38bdf8;text-transform:uppercase;letter-spacing:.04em;margin:" + (gi===0?"2px":"14px") + " 0 8px"; sg.appendChild(subH); const grpGrid = el("div", "grid"); items.forEach(([k, lbl, desc]) => { const cb = el("input"); cb.type = "checkbox"; cb.id = k; cb.checked = (g[k]!==false && !!g[k]); const tipBtn = el("button", "info-tip", ["i"]); tipBtn.type = "button"; tipBtn.onclick = (e) => { e.preventDefault(); e.stopPropagation(); showInfoModal(lbl, desc); }; grpGrid.appendChild(el("div", "item", [el("label", "chk-row", [cb, " " + lbl]), tipBtn])); }); sg.appendChild(grpGrid); }); }
   if(document.getElementById("dispatcharrUrl")) document.getElementById("dispatcharrUrl").value = g.dispatcharrUrl || "";
+  if(document.getElementById("serverName")) document.getElementById("serverName").value = g.serverName || "";
+  if(document.getElementById("serverPublicUrl")) document.getElementById("serverPublicUrl").value = g.serverPublicUrl || "";
   if(document.getElementById("dispatcharrApiKey")) document.getElementById("dispatcharrApiKey").value = g.dispatcharrApiKey || "";
   if(document.getElementById("dispatcharrUser")) document.getElementById("dispatcharrUser").value = g.dispatcharrUser || "";
   if(document.getElementById("dispatcharrPass")) document.getElementById("dispatcharrPass").value = g.dispatcharrPass || "";
@@ -1443,6 +1449,8 @@ async function saveAll(push = false){
   if(rjEl && rjEl.dataset.dirty === "1"){ try { const parsed = JSON.parse(rjEl.value || "{}"); if(scopeMode === "global") state.global.globalDefaults[activeDevice] = parsed; else state.global.userProfiles[getSelectedUserId()][activeDevice] = parsed; } catch(e) {} rjEl.dataset.dirty = "0"; }
   ["enableLiveTv","enableVodMovies","enableVodSeries","enableSiriusXmMusic","enableTopTmdbMovies","enableTopTmdbSeries","enableSettingsSync","enableSocketRelay","studioLogosEnabled","recommendationsProviderEnabled","smartSearchEnabled","sxmAutoReloadOnSongChange"].forEach(k => { if(document.getElementById(k)) state.global[k] = document.getElementById(k).checked; });
   state.global.dispatcharrUrl = (document.getElementById("dispatcharrUrl")?.value || "").trim().replace(/\/+$/, "");
+  state.global.serverName = (document.getElementById("serverName")?.value || "").trim();
+  state.global.serverPublicUrl = (document.getElementById("serverPublicUrl")?.value || "").trim().replace(/\/+$/, "");
   state.global.dispatcharrApiKey = (document.getElementById("dispatcharrApiKey")?.value || "").trim();
   state.global.dispatcharrUser = (document.getElementById("dispatcharrUser")?.value || "").trim();
   state.global.dispatcharrPass = (document.getElementById("dispatcharrPass")?.value || "").trim();
