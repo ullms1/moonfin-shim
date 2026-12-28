@@ -314,6 +314,7 @@ async def get_watch_import_status():
 async def _run_watch_import_task(target_uid: str, srv_url: str, api_key: str, src_user: str, sess: dict):
     global _WATCH_IMPORT_STATUS
     import asyncio, httpx, db, shim
+    from datetime import datetime, timezone
     _WATCH_IMPORT_STATUS = {"running": True, "ok": None, "text": "Connecting to Emby/Jellyfin..."}
     try:
         hdrs = {"X-Emby-Token": api_key, "Accept": "application/json"}
@@ -334,95 +335,126 @@ async def _run_watch_import_task(target_uid: str, srv_url: str, api_key: str, sr
                 _WATCH_IMPORT_STATUS = {"running": False, "ok": False, "text": f"User '{src_user}' not found on Emby/Jellyfin"}
                 return
             src_uid, src_name = matched_u["Id"], matched_u.get("Name", matched_u["Id"])
+
+            # 1. Fetch Emby Series Metadata (detect HideFromResume and ProductionYear)
+            emby_ser_info = {}
+            hidden_series_names = set()
+            sr_h = await client.get(f"{api_base}/Users/{src_uid}/Items", params={"api_key": api_key, "Recursive": "true", "IncludeItemTypes": "Series", "Fields": "ProviderIds,UserData,ProductionYear", "EnableImages": "false"}, headers=hdrs)
+            if sr_h.status_code == 200:
+                for s_it in ((sr_h.json() or {}).get("Items") or []):
+                    es_id = str(s_it.get("Id") or "")
+                    s_tid = str((s_it.get("ProviderIds") or {}).get("Tmdb") or "")
+                    s_name = s_it.get("Name") or ""
+                    s_yr = s_it.get("ProductionYear")
+                    ud_s = s_it.get("UserData") or {}
+                    if es_id:
+                        emby_ser_info[es_id] = {"tmdb": s_tid, "name": s_name, "year": s_yr, "hide": bool(ud_s.get("HideFromResume"))}
+                    if ud_s.get("HideFromResume") and s_name:
+                        hidden_series_names.add(shim._norm_title_str(s_name))
+
+            # 2. Fetch Active Resume Items (In-progress movies and episodes)
             active_resume_ids = set()
-            resume_rank_map = {}
             by_ext_id = {}
-            rr = await client.get(f"{api_base}/Users/{src_uid}/Items/Resume", params={"api_key": api_key, "MediaTypes": "Video", "Limit": 200, "Fields": "ProviderIds,UserData,SeriesName,ParentIndexNumber,IndexNumber,ProductionYear"}, headers=hdrs)
+            rr = await client.get(f"{api_base}/Users/{src_uid}/Items/Resume", params={"api_key": api_key, "MediaTypes": "Video", "Limit": 150, "Fields": "ProviderIds,UserData,SeriesName,ParentIndexNumber,IndexNumber,ProductionYear,SeriesId"}, headers=hdrs)
             if rr.status_code == 200:
-                for r_idx, r_it in enumerate((rr.json() or {}).get("Items") or []):
+                for r_it in ((rr.json() or {}).get("Items") or []):
                     if r_it.get("Id"):
                         active_resume_ids.add(r_it["Id"])
-                        resume_rank_map[r_it["Id"]] = r_idx
                         by_ext_id[r_it["Id"]] = r_it
-            for flt in ("IsPlayed", "IsResumable", "IsFavorite"):
-                _WATCH_IMPORT_STATUS["text"] = f"Fetching {flt} items from {src_name}..."
-                ir = await client.get(f"{api_base}/Users/{src_uid}/Items", params={"api_key": api_key, "Recursive": "true", "IncludeItemTypes": "Movie,Episode", "Filters": flt, "Fields": "ProviderIds,UserData,SeriesName,ParentIndexNumber,IndexNumber,ProductionYear", "EnableImages": "false"}, headers=hdrs)
-                if ir.status_code != 200:
-                    _WATCH_IMPORT_STATUS = {"running": False, "ok": False, "text": f"Failed fetching {flt} (HTTP {ir.status_code})"}
-                    return
-                for row_it in ((ir.json() or {}).get("Items") or []):
-                    if row_it.get("Id"):
-                        by_ext_id[row_it["Id"]] = row_it
+
+            # 3. Fetch Active NextUp Items (The next unwatched episode of in-progress series)
+            active_nextup_ep_ids = set()
             active_nextup_series_ids = set()
             direct_cw_norms = set()
-            for r_it in ((rr.json() or {}).get("Items") or []) if rr.status_code == 200 else []:
+            for r_it in by_ext_id.values():
                 nm_c = r_it.get("SeriesName") or r_it.get("Name")
-                if nm_c:
-                    direct_cw_norms.add(shim._norm_title_str(nm_c))
+                if nm_c: direct_cw_norms.add(shim._norm_title_str(nm_c))
+
             for nu_url in (f"{api_base}/Users/{src_uid}/Items/NextUp", f"{api_base}/Shows/NextUp"):
-                nu_r = await client.get(nu_url, params={"api_key": api_key, "UserId": src_uid, "Limit": 200, "Fields": "ProviderIds,UserData,SeriesName,ParentIndexNumber,IndexNumber,ProductionYear"}, headers=hdrs)
+                nu_r = await client.get(nu_url, params={"api_key": api_key, "UserId": src_uid, "Limit": 150, "Fields": "ProviderIds,UserData,SeriesName,ParentIndexNumber,IndexNumber,ProductionYear,SeriesId"}, headers=hdrs)
                 if nu_r.status_code == 200:
-                    base_rank = len(resume_rank_map)
-                    for n_idx, n_it in enumerate((nu_r.json() or {}).get("Items") or []):
+                    for n_it in ((nu_r.json() or {}).get("Items") or []):
                         nid = n_it.get("Id")
                         if nid:
-                            active_resume_ids.add(nid)
-                            resume_rank_map.setdefault(nid, base_rank + n_idx)
+                            active_nextup_ep_ids.add(nid)
                             by_ext_id.setdefault(nid, n_it)
                         if n_it.get("SeriesId"):
                             active_nextup_series_ids.add(str(n_it["SeriesId"]))
                         if n_it.get("SeriesName"):
                             direct_cw_norms.add(shim._norm_title_str(n_it["SeriesName"]))
-                    if active_nextup_series_ids or direct_cw_norms:
+                    if active_nextup_series_ids:
                         break
-            emby_ser_tmdb = {}
-            hidden_series_names = set()
-            sr_h = await client.get(f"{api_base}/Users/{src_uid}/Items", params={"api_key": api_key, "Recursive": "true", "IncludeItemTypes": "Series", "Fields": "ProviderIds,UserData", "EnableImages": "false"}, headers=hdrs)
-            if sr_h.status_code == 200:
-                for s_it in ((sr_h.json() or {}).get("Items") or []):
-                    es_id = str(s_it.get("Id") or "")
-                    s_tid = str((s_it.get("ProviderIds") or {}).get("Tmdb") or "")
-                    if es_id and s_tid:
-                        emby_ser_tmdb[es_id] = s_tid
-                    if (s_it.get("UserData") or {}).get("HideFromResume") and s_it.get("Name"):
-                        hidden_series_names.add(shim._norm_title_str(s_it["Name"]))
+
+            # 4. Fetch All Played and Favorite Items
+            for flt in ("IsPlayed", "IsFavorite"):
+                _WATCH_IMPORT_STATUS["text"] = f"Fetching {flt} items from {src_name}..."
+                ir = await client.get(f"{api_base}/Users/{src_uid}/Items", params={"api_key": api_key, "Recursive": "true", "IncludeItemTypes": "Movie,Episode", "Filters": flt, "Fields": "ProviderIds,UserData,SeriesName,ParentIndexNumber,IndexNumber,ProductionYear,SeriesId", "EnableImages": "false"}, headers=hdrs)
+                if ir.status_code != 200:
+                    _WATCH_IMPORT_STATUS = {"running": False, "ok": False, "text": f"Failed fetching {flt} (HTTP {ir.status_code})"}
+                    return
+                for row_it in ((ir.json() or {}).get("Items") or []):
+                    if row_it.get("Id"):
+                        by_ext_id.setdefault(row_it["Id"], row_it)
+
             ext_items = list(by_ext_id.values())
+
+        # 5. Calculate real series last played dates from watched episode history
+        series_last_played = {}
+        for it in ext_items:
+            if it.get("Type") == "Episode":
+                es_id = str(it.get("SeriesId") or "")
+                ud_it = it.get("UserData") or {}
+                lp = ud_it.get("LastPlayedDate") or ""
+                if es_id and lp:
+                    if es_id not in series_last_played or lp > series_last_played[es_id]:
+                        series_last_played[es_id] = lp
+
         _WATCH_IMPORT_STATUS["text"] = f"Matching {len(ext_items)} items against Dispatcharr library..."
         movies, _ = await shim.fetch_dispatcharr_vod(sess)
         series, _ = await shim.fetch_dispatcharr_series(sess)
+        
         tmdb_to_id = {}
         with db.get_conn() as conn:
             shim._ensure_tmdb_index(conn)
             for r in conn.execute("SELECT tmdb_id, item_id FROM tmdb_index").fetchall():
                 tmdb_to_id[str(r[0])] = r[1]
-        mov_by_norm, ser_by_norm = {}, {}
+
+        mov_by_norm, ser_by_key = {}, {}
         for m in movies:
             nn = shim._norm_title_str(m.get("Name", ""))
             if nn: mov_by_norm.setdefault(nn, []).append(m)
         for s in series:
-            nn = shim._norm_title_str(s.get("Name", ""))
-            if nn: ser_by_norm.setdefault(nn, []).append(s)
-        def _resolve_emby_series_list(ep_it):
-            out_sids = []
+            s_name = s.get("Name", "")
+            s_yr = s.get("ProductionYear")
+            sk = shim._series_identity_key(s_name, s_yr) if hasattr(shim, "_series_identity_key") else shim._norm_title_str(s_name)
+            if sk: ser_by_key.setdefault(sk, []).append(s)
+
+        def _resolve_emby_series(ep_it):
             es_id = str(ep_it.get("SeriesId") or "")
-            pids = ep_it.get("ProviderIds") or {}
-            ser_tid = str(emby_ser_tmdb.get(es_id) or ep_it.get("SeriesTmdbId") or pids.get("TmdbSeries") or "")
+            s_meta = emby_ser_info.get(es_id, {})
+            ser_tid = str(s_meta.get("tmdb") or (ep_it.get("ProviderIds") or {}).get("TmdbSeries") or "")
             sid = tmdb_to_id.get(ser_tid) if ser_tid else None
             if sid and str(sid).startswith("series_"):
-                out_sids.append(sid)
-            ep_yr = ep_it.get("ProductionYear")
-            cands_s = ser_by_norm.get(shim._norm_title_str(ep_it.get("SeriesName") or "")) or []
-            yr_matched = [c for c in cands_s if ep_yr and c.get("ProductionYear") and abs(int(c["ProductionYear"]) - int(ep_yr)) <= 1]
-            for c in (yr_matched or cands_s):
-                if c.get("Id") and c["Id"] not in out_sids:
-                    out_sids.append(c["Id"])
-            return out_sids
+                return [sid]
+
+            s_name = ep_it.get("SeriesName") or s_meta.get("name") or ""
+            s_yr = s_meta.get("year") or ep_it.get("ProductionYear")
+            sk = shim._series_identity_key(s_name, s_yr) if hasattr(shim, "_series_identity_key") else shim._norm_title_str(s_name)
+            cands = ser_by_key.get(sk) or []
+            if not cands and s_name:
+                sk_loose = shim._norm_title_str(s_name)
+                for k, v in ser_by_key.items():
+                    if k.startswith(sk_loose):
+                        cands = v
+                        break
+            return [c["Id"] for c in cands if c.get("Id")]
 
         needed_sids = set()
         for it in ext_items:
             if it.get("Type") == "Episode":
-                for sid in _resolve_emby_series_list(it):
+                for sid in _resolve_emby_series(it):
                     needed_sids.add(sid)
+
         series_ep_cache, sem, done_s, total_s = {}, asyncio.Semaphore(16), 0, len(needed_sids)
         async def _load_ser(sid_val):
             nonlocal done_s
@@ -431,8 +463,6 @@ async def _run_watch_import_task(target_uid: str, srv_url: str, api_key: str, sr
             if hyd and hyd[1]:
                 series_ep_cache[sid_val] = {(int(e.get("ParentIndexNumber") or 1), int(e.get("IndexNumber") or 0)): e for e in hyd[1]}
                 done_s += 1
-                if done_s % 25 == 0 or done_s == total_s:
-                    _WATCH_IMPORT_STATUS["text"] = f"Loading episodes ({done_s}/{total_s} series)..."
                 return
             async with sem:
                 try:
@@ -461,49 +491,76 @@ async def _run_watch_import_task(target_uid: str, srv_url: str, api_key: str, sr
                 except Exception:
                     series_ep_cache[sid_val] = {}
                 done_s += 1
-                if done_s % 15 == 0 or done_s == total_s:
+                if done_s % 20 == 0 or done_s == total_s:
                     _WATCH_IMPORT_STATUS["text"] = f"Loading episodes ({done_s}/{total_s} series)..."
+
         if needed_sids:
             await asyncio.gather(*(_load_ser(s_id) for s_id in needed_sids))
+
         imported_movies = imported_eps = imported_favs = skipped = 0
         emby_nu_ep_ids = []
         unmatched_names = []
         pb_all = shim._get_pb_mem()
         u_pb = pb_all.setdefault(target_uid, {})
         ws_rows, ep_item_rows = [], []
+
         for it in ext_items:
             itype, ud = it.get("Type"), (it.get("UserData") or {})
             played = bool(ud.get("Played"))
-            hide_res = bool(ud.get("HideFromResume")) or (itype == "Episode" and shim._norm_title_str(it.get("SeriesName") or "") in hidden_series_names)
-            in_emby_resume = (it.get("Id") in active_resume_ids) if active_resume_ids else (not hide_res)
+            es_id = str(it.get("SeriesId") or "")
+            s_meta = emby_ser_info.get(es_id, {})
+            
+            # Explicit HideFromResume check
+            hide_res = bool(ud.get("HideFromResume")) or bool(s_meta.get("hide")) or (itype == "Episode" and shim._norm_title_str(it.get("SeriesName") or "") in hidden_series_names)
+            in_emby_resume = (it.get("Id") in active_resume_ids) and (not hide_res)
+            is_nextup = (it.get("Id") in active_nextup_ep_ids) and (not hide_res)
+            
             ticks = int(ud.get("PlaybackPositionTicks") or 0) if (not played and in_emby_resume) else 0
             is_fav = bool(ud.get("IsFavorite"))
-            from datetime import timedelta as _td
-            _rank_dt = (datetime.now(timezone.utc) - _td(seconds=resume_rank_map.get(it.get("Id"), 500))).isoformat()
-            last_dt = ud.get("LastPlayedDate") or (_rank_dt if in_emby_resume else "1970-01-01T00:00:00+00:00")
-            if not (played or ticks > 0 or is_fav or in_emby_resume): continue
-            pids = it.get("ProviderIds") or {}
-            tid = str(pids.get("Tmdb") or "")
+            
+            # True Chronological Timestamp: Use previous episode watch time for NextUp
+            last_dt = ud.get("LastPlayedDate") or ""
+            if not last_dt and is_nextup and es_id in series_last_played:
+                last_dt = series_last_played[es_id]
+            if not last_dt:
+                last_dt = "1970-01-01T00:00:00+00:00"
+
+            if not (played or ticks > 0 or is_fav or in_emby_resume or is_nextup):
+                continue
+
             if itype == "Movie":
+                pids = it.get("ProviderIds") or {}
+                tid = str(pids.get("Tmdb") or "")
                 target_id = tmdb_to_id.get(tid) if tid else None
                 if not target_id or not str(target_id).startswith("vod_"):
                     yr = it.get("ProductionYear")
                     cands = mov_by_norm.get(shim._norm_title_str(it.get("Name", ""))) or []
                     hit = next((c for c in cands if not yr or not c.get("ProductionYear") or abs(int(c["ProductionYear"]) - int(yr)) <= 1), None)
                     target_id = hit["Id"] if hit else None
-                if not target_id: skipped += 1; unmatched_names.append(f"{itype}: {it.get('SeriesName', '')} - {it.get('Name', '')} ({it.get('ProductionYear', '')})".strip(" -()")); continue
+
+                if not target_id:
+                    skipped += 1
+                    unmatched_names.append(f"Movie: {it.get('Name', '')} ({it.get('ProductionYear', '')})")
+                    continue
+
                 ws_rows.append((target_uid, target_id, ticks, 1 if played else 0, last_dt))
                 u_pb[target_id] = {"PlaybackPositionTicks": ticks, "PlayCount": (1 if played else 0), "IsFavorite": is_fav, "Played": played, "HideFromResume": hide_res, "LastPlayedDate": last_dt}
                 imported_movies += 1
                 if is_fav: imported_favs += 1
+
             elif itype == "Episode":
-                cand_sids = _resolve_emby_series_list(it)
-                if not cand_sids: skipped += 1; unmatched_names.append(f"{itype}: {it.get('SeriesName', '')} - {it.get('Name', '')} ({it.get('ProductionYear', '')})".strip(" -()")); continue
+                cand_sids = _resolve_emby_series(it)
+                if not cand_sids:
+                    skipped += 1
+                    unmatched_names.append(f"Episode: {it.get('SeriesName', '')} - {it.get('Name', '')}")
+                    continue
+
                 s_num_e = int(it.get("ParentIndexNumber") or 1)
                 e_num_e = int(it.get("IndexNumber") or 0)
                 ser_id = cand_sids[0]
                 ep_obj = None
                 ep_title_norm = shim._norm_title_str(it.get("Name") or "")
+                
                 for c_sid in cand_sids:
                     s_map = series_ep_cache.get(c_sid) or {}
                     found_ep = s_map.get((s_num_e, e_num_e))
@@ -513,12 +570,18 @@ async def _run_watch_import_task(target_uid: str, srv_url: str, api_key: str, sr
                         ser_id = c_sid
                         ep_obj = found_ep
                         break
-                if not ep_obj: skipped += 1; unmatched_names.append(f"{itype}: {it.get('SeriesName', '')} - {it.get('Name', '')} ({it.get('ProductionYear', '')})".strip(" -()")); continue
+
+                if not ep_obj:
+                    skipped += 1
+                    unmatched_names.append(f"Episode: {it.get('SeriesName', '')} S{s_num_e}E{e_num_e} - {it.get('Name', '')}")
+                    continue
+
                 ep_id = ep_obj["Id"]
                 ep_item_rows.append((target_uid, ep_id, ep_obj.get("Type", "Episode"), ep_obj.get("Name", ""), ep_obj.get("ProductionYear"), ep_obj.get("PremiereDate", ""), ep_obj.get("DateCreated", ""), json.dumps(ep_obj)))
                 ws_rows.append((target_uid, ep_id, ticks, 1 if played else 0, last_dt))
                 u_pb[ep_id] = {"PlaybackPositionTicks": ticks, "PlayCount": (1 if played else 0), "IsFavorite": is_fav, "Played": played, "HideFromResume": hide_res, "LastPlayedDate": last_dt}
-                if in_emby_resume and ticks == 0 and not played:
+                
+                if is_nextup and not played:
                     if ep_id not in emby_nu_ep_ids:
                         emby_nu_ep_ids.append(ep_id)
                     s_map_cur = series_ep_cache.get(ser_id) or {}
@@ -528,46 +591,52 @@ async def _run_watch_import_task(target_uid: str, srv_url: str, api_key: str, sr
                         ep_item_rows.append((target_uid, pid_prev, prev_ep.get("Type", "Episode"), prev_ep.get("Name", ""), prev_ep.get("ProductionYear"), prev_ep.get("PremiereDate", ""), prev_ep.get("DateCreated", ""), json.dumps(prev_ep)))
                         ws_rows.append((target_uid, pid_prev, 0, 1, last_dt))
                         u_pb[pid_prev] = {"PlaybackPositionTicks": 0, "PlayCount": 1, "IsFavorite": False, "Played": True, "HideFromResume": False, "LastPlayedDate": last_dt}
+
                 if hide_res:
                     u_pb.setdefault(ser_id, {})["HideFromResume"] = True
+
                 imported_eps += 1
                 if is_fav: imported_favs += 1
+
         for _k, _v in u_pb.items():
             if isinstance(_v, dict):
                 _v["PlaybackPositionTicks"] = 0
         for _row in ws_rows:
             if _row[2] > 0 and _row[1] in u_pb:
                 u_pb[_row[1]]["PlaybackPositionTicks"] = _row[2]
+
         with db.get_conn() as conn:
             conn.execute("UPDATE watch_state SET ticks = 0 WHERE user_id = ?", (target_uid,))
             if ep_item_rows: conn.executemany("INSERT OR REPLACE INTO items VALUES (?,?,?,?,?,?,?,?)", ep_item_rows)
             if ws_rows: conn.executemany("INSERT OR REPLACE INTO watch_state VALUES (?,?,?,?,?)", ws_rows)
             conn.commit()
+
         try:
             with open("/data/unmatched_watch_import.txt", "w", encoding="utf-8") as uf:
                 uf.write("\n".join(sorted(set(unmatched_names))))
         except Exception:
             pass
-        emby_cw_norms = set(direct_cw_norms)
-        for it in ext_items:
-            if it.get("Type") == "Episode" and (str(it.get("SeriesId") or "") in active_nextup_series_ids or it.get("Id") in active_resume_ids):
-                sn_c = shim._norm_title_str(it.get("SeriesName") or "")
-                if sn_c:
-                    emby_cw_norms.add(sn_c)
-        u_pb["__emby_cw_norms__"] = sorted(emby_cw_norms)
+
+        u_pb["__emby_cw_norms__"] = sorted(direct_cw_norms)
         u_pb["__emby_hidden_norms__"] = sorted(set(u_pb.get("__emby_hidden_norms__") or []) | hidden_series_names)
         u_pb["__emby_nu_ep_ids__"] = emby_nu_ep_ids
-        shim.save_json(shim.PLAYBACK_FILE, pb_all)
-        shim.app.state.nextup_cache = {}
-        from zoneinfo import ZoneInfo as _ZI
-        _ts_str = datetime.now(_ZI(os.getenv("TZ") or "America/Chicago")).strftime("%Y-%m-%d %I:%M %p")
-        _done_txt = f"Done! Imported from {src_name}: {imported_movies} movies, {imported_eps} episodes, {imported_favs} favorites ({skipped} unmatched)."
+        
+        # Also sync to Moonfin native user profile hidden lists
         try:
-            _gc = load_json(ADMIN_CONFIG_FILE, DEFAULT_GLOBAL_CONFIG)
-            _gc.setdefault("watchImport", {})["lastRun"] = f"Last imported: {_ts_str} ({imported_movies} movies, {imported_eps} eps)"
-            save_json(ADMIN_CONFIG_FILE, _gc)
+            g_adm = shim.admin_ui.load_json(shim.admin_ui.ADMIN_CONFIG_FILE, {})
+            u_profs = g_adm.get("userProfiles", {}).get(target_uid, {})
+            for dev_k in ("tv", "desktop", "mobile"):
+                if dev_k in u_profs:
+                    u_profs[dev_k].setdefault("hiddenNextUpSeries", {})
+                    for h_sn in hidden_series_names:
+                        u_profs[dev_k]["hiddenNextUpSeries"][h_sn] = datetime.now(timezone.utc).isoformat()
+            shim.admin_ui.save_json(shim.admin_ui.ADMIN_CONFIG_FILE, g_adm)
         except Exception:
             pass
+
+        shim.save_json(shim.PLAYBACK_FILE, pb_all)
+        shim.app.state.nextup_cache = {}
+        _done_txt = f"Done! Imported from {src_name}: {imported_movies} movies, {imported_eps} episodes, {imported_favs} favorites ({skipped} unmatched)."
         _WATCH_IMPORT_STATUS = {"running": False, "ok": True, "text": _done_txt}
     except Exception as ex:
         _WATCH_IMPORT_STATUS = {"running": False, "ok": False, "text": f"Import error: {type(ex).__name__}: {ex}"}

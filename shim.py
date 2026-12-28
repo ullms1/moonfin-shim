@@ -6064,16 +6064,13 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
     nu_hits = await asyncio.to_thread(_fast_single_conn_nextup, best_by_series)
     _cw_set = set(u_pb_nu.get("__emby_cw_norms__") or [])
     _primary_nu = list(next_up)
-    _secondary_nu = []
     for _h in nu_hits:
         _hsn = _norm_title_str(_h.get("SeriesName") or "")
+        # Only include if active in Emby NextUp / Resume or actively watched live in Moonfin
         if _hsn in _cw_set or bool(u_pb_nu.get(_h.get("SeriesId", ""), {}).get("_LiveWatched")):
             _primary_nu.append(_h)
-        else:
-            _secondary_nu.append(_h)
     _primary_nu.sort(key=lambda x: str((x.get("UserData") or {}).get("LastPlayedDate") or ""), reverse=True)
-    _secondary_nu.sort(key=lambda x: max(str((x.get("UserData") or {}).get("LastPlayedDate") or ""), str(x.get("PremiereDate") or "")), reverse=True)
-    next_up = _primary_nu + _secondary_nu
+    next_up = _primary_nu
     next_up = _apply_episode_unplayed_badges(uid, await _attach_home_backdrops(session, next_up))
     nu_cache[uid] = {"ts": time.time(), "items": next_up}
     return {"Items": next_up[:max(Limit, 50)], "TotalRecordCount": len(next_up)}
