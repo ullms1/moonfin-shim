@@ -435,9 +435,7 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
             continue
         if _hsn in cw_all or (base_t in cw_all) or bool(u_pb_nu.get(_h.get("SeriesId", ""), {}).get("_LiveWatched")):
             seen_base_titles.add(base_t)
-            continue
-        seen_base_titles.add(base_t)
-        deduped_primary.append(_h)
+            deduped_primary.append(_h)
 
     deduped_primary.sort(key=lambda x: str((x.get("UserData") or {}).get("LastPlayedDate") or ""), reverse=True)
     next_up = deduped_primary

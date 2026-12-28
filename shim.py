@@ -2185,6 +2185,7 @@ async def get_series_episodes(
 
 # (Live TV endpoints moved to routers/livetv.py)
 filter_allowed_channels = livetv.filter_allowed_channels
+_refresh_channels_bg = livetv._refresh_channels_bg
 
 @app.get("/Users/{user_id}/Items/Latest")
 @app.get("/Items/Latest")
