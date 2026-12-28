@@ -5876,7 +5876,7 @@ async def get_resume_items_sqlite(request: Request, Limit: int = Query(default=2
     earliest_by_series = {}
     for it in raw_items:
         if it.get("Type") == "Episode":
-            sk = _norm_title_str(it.get("SeriesName") or it.get("SeriesId") or "")
+            sk = _series_identity_key(it.get("SeriesName") or "", it.get("ProductionYear"))
             pos = (int(it.get("ParentIndexNumber") or 999), int(it.get("IndexNumber") or 999))
             prev = earliest_by_series.get(sk)
             if not prev or pos < prev[0]:
@@ -5884,7 +5884,7 @@ async def get_resume_items_sqlite(request: Request, Limit: int = Query(default=2
     deduped, seen_keys = [], set()
     for it in raw_items:
         if it.get("Type") == "Episode":
-            sk = _norm_title_str(it.get("SeriesName") or it.get("SeriesId") or "")
+            sk = _series_identity_key(it.get("SeriesName") or "", it.get("ProductionYear"))
             dk = ("ep", sk)
             if dk in seen_keys:
                 continue
@@ -6150,9 +6150,10 @@ async def force_full_dispatcharr_sync():
             if r[5] == "Movie":
                 mov_ws_snap.append((r[0], r[1], _norm_title_str(r[6] or ""), r[7] or 0, r[2], r[3], r[4]))
             elif r[5] == "Episode":
-                ep_ws_snap.append((r[0], r[1], _norm_title_str(dj.get("SeriesName") or ""), int(dj.get("ParentIndexNumber") or 1), int(dj.get("IndexNumber") or 0), r[2], r[3], r[4]))
+                s_ident = _series_identity_key(dj.get("SeriesName") or "", dj.get("ProductionYear"))
+                ep_ws_snap.append((r[0], r[1], s_ident, int(dj.get("ParentIndexNumber") or 1), int(dj.get("IndexNumber") or 0), r[2], r[3], r[4]))
         old_ser_dc = dict(conn.execute("SELECT id, date_created FROM items WHERE user_id=? AND type='Series'", (uid,)).fetchall())
-        old_ser_names = {r[0]: _norm_title_str(r[1] or "") for r in conn.execute("SELECT id, name FROM items WHERE type='Series'").fetchall()}
+        old_ser_names = {r[0]: _series_identity_key(r[1] or "", r[2]) for r in conn.execute("SELECT id, name, year FROM items WHERE type='Series'").fetchall()}
         conn.execute("DELETE FROM items WHERE user_id=? AND type IN ('Movie', 'Series')", (uid,))
         conn.commit()
     CHANNEL_CACHE.pop(uname, None); VOD_CACHE.pop(uname, None); SERIES_CACHE.pop(uname, None); SERIES_INFO_CACHE.clear(); _NORM_LIB_INDEX.clear()
@@ -6174,6 +6175,8 @@ async def force_full_dispatcharr_sync():
         if it.get("Type") == "Movie" and nn:
             new_mov_map.setdefault((nn, yr), it["Id"]); new_mov_map.setdefault((nn, 0), it["Id"])
         elif it.get("Type") == "Series" and nn:
+            s_ident = _series_identity_key(it.get("Name") or "", it.get("ProductionYear"))
+            new_ser_map.setdefault(s_ident, []).append(it["Id"])
             new_ser_map.setdefault(nn, []).append(it["Id"])
     db.upsert_catalog(uid, vods + sers)
     pb_all = _get_pb_mem()
