@@ -354,12 +354,14 @@ async def _run_watch_import_task(target_uid: str, srv_url: str, api_key: str, sr
 
             # 2. Fetch Active Resume Items (In-progress movies and episodes)
             active_resume_ids = set()
+            resume_rank_map = {}
             by_ext_id = {}
             rr = await client.get(f"{api_base}/Users/{src_uid}/Items/Resume", params={"api_key": api_key, "MediaTypes": "Video", "Limit": 150, "Fields": "ProviderIds,UserData,SeriesName,ParentIndexNumber,IndexNumber,ProductionYear,SeriesId"}, headers=hdrs)
             if rr.status_code == 200:
-                for r_it in ((rr.json() or {}).get("Items") or []):
+                for r_idx, r_it in enumerate((rr.json() or {}).get("Items") or []):
                     if r_it.get("Id"):
                         active_resume_ids.add(r_it["Id"])
+                        resume_rank_map[r_it["Id"]] = r_idx
                         by_ext_id[r_it["Id"]] = r_it
 
             # 3. Fetch Active NextUp Items (The next unwatched episode of in-progress series)
@@ -518,10 +520,20 @@ async def _run_watch_import_task(target_uid: str, srv_url: str, api_key: str, sr
             ticks = int(ud.get("PlaybackPositionTicks") or 0) if (not played and in_emby_resume) else 0
             is_fav = bool(ud.get("IsFavorite"))
             
-            # True Chronological Timestamp: Use previous episode watch time for NextUp
+            # True Chronological Timestamp matching Emby home screen order
+            from datetime import timedelta as _td
+            _base_now = datetime.now(timezone.utc)
             last_dt = ud.get("LastPlayedDate") or ""
-            if not last_dt and is_nextup and es_id in series_last_played:
-                last_dt = series_last_played[es_id]
+            if in_emby_resume:
+                # Emby returns resume items in exact chronological order (item 0 = newest)
+                r_rank = resume_rank_map.get(it.get("Id"), 0) if "resume_rank_map" in locals() else 0
+                last_dt = last_dt or (_base_now - _td(minutes=r_rank * 15)).isoformat()
+            elif is_nextup:
+                if es_id in series_last_played:
+                    last_dt = series_last_played[es_id]
+                else:
+                    n_rank = nextup_rank_map.get(it.get("Id"), 0) if "nextup_rank_map" in locals() else 0
+                    last_dt = (_base_now - _td(minutes=60 + n_rank * 15)).isoformat()
             if not last_dt:
                 last_dt = "1970-01-01T00:00:00+00:00"
 
