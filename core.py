@@ -174,3 +174,9 @@ def update_user_item_state(user_id: str, item_id: str, updates: dict):
     entry.update(updates)
     save_json(PLAYBACK_FILE, all_state)
     return entry
+
+
+def save_user_playback_state(all_state: dict):
+    global _PLAYBACK_MEM
+    _PLAYBACK_MEM = all_state
+    save_json(PLAYBACK_FILE, all_state)
