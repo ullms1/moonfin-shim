@@ -240,6 +240,216 @@ async def _fetch_series_detail_locked(session: dict, series_id_num: str, cache_k
             f"{disp_url}/player_api.php",
             params={"username": session["username"], "password": session["password"], "action": "get_series_info", "series_id": series_id_num}
         )
+        data = r.json() if r.status_code == 200 and isinstance(r.json(), dict) else {}
+
+    # If Dispatcharr returned 404 or empty data, auto-resolve to live duplicate show by name & year
+    if (r.status_code == 404 or not data.get("episodes")) and series_id_num:
+        try:
+            s_title = None
+            s_yr = None
+            with db.get_conn() as conn:
+                r_st = conn.execute("SELECT name, json_extract(data_json, '$.ProductionYear') FROM items WHERE id=?", (f"series_{series_id_num}",)).fetchone()
+                if r_st:
+                    s_title, s_yr = r_st[0], r_st[1]
+                if not s_title:
+                    r_st2 = conn.execute("SELECT json_extract(data_json, '$.SeriesName'), json_extract(data_json, '$.ProductionYear') FROM items WHERE type='Episode' AND json_extract(data_json, '$.SeriesId')=? LIMIT 1", (f"series_{series_id_num}",)).fetchone()
+                    if r_st2:
+                        s_title, s_yr = r_st2[0], r_st2[1]
+            if s_title:
+                target_ident = core.series_identity_key(s_title, s_yr)
+                _, smap = await fetch_dispatcharr_series(session)
+                live_match = next((s for s in smap.values() if core.series_identity_key(s.get("Name", ""), s.get("ProductionYear")) == target_ident and s["Id"] != f"series_{series_id_num}"), None)
+                if live_match:
+                    live_num = live_match["Id"].replace("series_", "")
+                    return await _fetch_series_detail_locked(session, live_num, cache_key)
+        except Exception:
+            pass
+
+    info = data.get("info") or {}
+    series_name = info.get("name") or f"Series {series_id_num}"
+    series_cover = info.get("cover") or ""
+    series_item_id = f"series_{series_id_num}"
+    bd_url = info.get("backdrop_path") or []
+    series_bd = bd_url[0] if (isinstance(bd_url, list) and bd_url) else (bd_url if isinstance(bd_url, str) else "")
+
+    # Resolve TMDB ID for this series if available so missing episode metadata can be filled
+    tmdb_tv_id = None
+    dj_sr = None
+    try:
+        with db.get_conn() as conn:
+            r_sr = conn.execute("SELECT data_json FROM items WHERE id=? LIMIT 1", (series_item_id,)).fetchone()
+        if r_sr:
+            dj_sr = json.loads(r_sr[0])
+            tmdb_tv_id = (dj_sr.get("ProviderIds") or {}).get("Tmdb")
+        if not tmdb_tv_id and moonbase._get_tmdb_key():
+            yr_sn = dj_sr.get("ProductionYear") if dj_sr else (int(str(info.get("year", "")).strip()) if str(info.get("year", "")).strip().isdigit() else None)
+            first_s = await moonbase.tmdb_best_match("tv", series_name, yr_sn)
+            if first_s:
+                tmdb_tv_id = str(first_s.get("id") or "")
+                s_bp = first_s.get("backdrop_path") or ""
+                if s_bp and dj_sr:
+                    if not dj_sr.get("_TmdbBackdropUrl"):
+                        dj_sr["_TmdbBackdropUrl"] = "https://" + "image." + "tmdb.org" + f"/t/p/w1280{s_bp}"
+                        dj_sr["BackdropImageTags"] = ["tmdb"]
+                        dj_sr.setdefault("ProviderIds", {})["Tmdb"] = tmdb_tv_id
+                        with db.get_conn() as conn:
+                            conn.execute("UPDATE items SET data_json=? WHERE id=?", (json.dumps(dj_sr), series_item_id))
+    except Exception:
+        pass
+
+    episodes_raw = data.get("episodes") or {}
+    seasons_meta = data.get("seasons") or []
+
+    sorted_seasons = []
+    for sk, elist in sorted(episodes_raw.items(), key=lambda x: int(x[0]) if str(x[0]).isdigit() else 999):
+        if isinstance(elist, list):
+            try:
+                sorted_seasons.append((int(sk), elist))
+            except ValueError:
+                sorted_seasons.append((1, elist))
+
+    tmdb_season_map = {}
+    if tmdb_tv_id and moonbase._get_tmdb_key() and sorted_seasons:
+        s_nums = [sn for sn, _ in sorted_seasons]
+        try:
+            s_res_list = await asyncio.gather(*[moonbase.tmdb_get(f"tv/{tmdb_tv_id}/season/{sn}") for sn in s_nums], return_exceptions=True)
+            for sn, sd in zip(s_nums, s_res_list):
+                if isinstance(sd, dict):
+                    tmdb_season_map[sn] = {int(te["episode_number"]): te for te in (sd.get("episodes") or []) if te.get("episode_number") is not None}
+        except Exception:
+            pass
+
+    seasons = []
+    episodes = []
+    by_id = {}
+    img_base = "https://" + "image." + "tmdb.org" + "/t/p/w780"
+
+    for s_num, ep_list in sorted_seasons:
+        season_id = f"season_{series_id_num}_{s_num}"
+        s_name = f"Season {s_num}"
+        for sm in seasons_meta:
+            if sm.get("season_number") == s_num and sm.get("name"):
+                s_name = sm["name"]
+                break
+        s_obj = {
+            "Name": s_name,
+            "ServerId": core.SERVER_ID,
+            "Id": season_id,
+            "Type": "Season",
+            "IndexNumber": s_num,
+            "SeriesId": series_item_id,
+            "SeriesName": series_name,
+            "ProductionYear": int(str(info.get("year", "")).strip()) if str(info.get("year", "")).strip().isdigit() else None,
+            "IsFolder": True
+        }
+        if series_cover:
+            s_obj["ImageTags"] = {"Primary": "poster"}
+            s_obj["SeriesPrimaryImageTag"] = "poster"
+            s_obj["_LogoUrl"] = series_cover
+        s_obj["ParentBackdropItemId"] = series_item_id
+        s_obj["ParentBackdropImageTags"] = ["tmdb"]
+        seasons.append(s_obj)
+        by_id[season_id] = s_obj
+
+        tmdb_eps = tmdb_season_map.get(s_num) or {}
+        dedup_eps = {}
+
+        for ep in ep_list:
+            e_num = int(ep.get("episode_num") or 0)
+            eid = str(ep.get("id", ""))
+            ext = ep.get("container_extension") or "mp4"
+            ep_info = ep.get("info") or {}
+            te = tmdb_eps.get(e_num) or {}
+
+            raw_title = (ep.get("title") or ep_info.get("name") or "").strip()
+            cleaned_raw = re.sub(r"^.*?S\d{1,2}E\d{1,3}\s*[-:|]?\s*", "", raw_title, flags=re.I).strip()
+            if te.get("name"):
+                ep_title = te["name"].strip()
+            else:
+                ep_title = cleaned_raw or raw_title or f"Episode {e_num}"
+
+            overview = (ep_info.get("plot") or ep_info.get("overview") or ep.get("plot") or te.get("overview") or "").strip()
+            air_date = (te.get("air_date") or ep_info.get("releasedate") or ep_info.get("air_date") or ep.get("releasedate") or "").strip()
+
+            disp_thumb = ep_info.get("movie_image") or ep_info.get("cover") or ep.get("cover") or ""
+            tmdb_still = f"{img_base}{te['still_path']}" if te.get("still_path") else ""
+            thumb = tmdb_still or disp_thumb or series_cover
+
+            rt_sec = int(ep.get("duration_secs") or ep_info.get("duration_secs") or (int(te["runtime"]) * 60 if te.get("runtime") else 0))
+            rt_ticks = rt_sec * 10_000_000 if rt_sec > 0 else 3600 * 10_000_000
+            rating = ep_info.get("rating") or te.get("vote_average")
+
+            src_lbl = _build_version_label(series_name, raw_title or ep_title, ext)
+            alt_entry = {"id": f"ep_{eid}", "eid": eid, "ext": ext, "label": src_lbl}
+
+            if e_num in dedup_eps:
+                dedup_eps[e_num].setdefault("_AltSources", []).append(alt_entry)
+            else:
+                ep_obj = {
+                    "Name": ep_title,
+                    "ServerId": core.SERVER_ID,
+                    "Id": f"ep_{eid}",
+                    "Type": "Episode",
+                    "MediaType": "Video",
+                    "IndexNumber": e_num,
+                    "ParentIndexNumber": s_num,
+                    "SeriesId": series_item_id,
+                    "SeriesName": series_name,
+                    "SeasonId": season_id,
+                    "SeasonName": s_name,
+                    "IsFolder": False,
+                    "Overview": overview,
+                    "RunTimeTicks": rt_ticks,
+                    "Container": ext,
+                    "_ContainerExt": ext,
+                    "_AltSources": [alt_entry]
+                }
+                if air_date:
+                    iso_d = ""
+                    m_ymd = re.search(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", air_date)
+                    m_mdy = re.search(r"(\d{1,2})[-/](\d{1,2})[-/](\d{4})", air_date)
+                    if m_ymd:
+                        iso_d = f"{int(m_ymd.group(1)):04d}-{int(m_ymd.group(2)):02d}-{int(m_ymd.group(3)):02d}"
+                    elif m_mdy:
+                        iso_d = f"{int(m_mdy.group(3)):04d}-{int(m_mdy.group(1)):02d}-{int(m_mdy.group(2)):02d}"
+                    if iso_d:
+                        ep_obj["PremiereDate"] = f"{iso_d}T00:00:00.0000000Z"
+                        ep_obj["ProductionYear"] = int(iso_d[:4])
+                        try:
+                            pretty_d = datetime.strptime(iso_d, "%Y-%m-%d").strftime("%b %d, %Y")
+                            ep_obj["Overview"] = f"Aired: {pretty_d} • {overview}" if overview else f"Aired: {pretty_d}"
+                        except Exception:
+                            pass
+                if rating:
+                    try:
+                        ep_obj["CommunityRating"] = round(float(rating), 1)
+                    except Exception:
+                        pass
+                if thumb:
+                    ep_obj["ImageTags"] = {"Primary": f"ep_{eid}"}
+                    ep_obj["_LogoUrl"] = thumb
+                if series_cover:
+                    ep_obj["SeriesPrimaryImageTag"] = "poster"
+                if series_bd:
+                    ep_obj["_TmdbBackdropUrl"] = series_bd
+                ep_obj["ParentBackdropItemId"] = series_item_id
+                ep_obj["ParentBackdropImageTags"] = ["tmdb"]
+
+                dedup_eps[e_num] = ep_obj
+
+        for ep_obj in dedup_eps.values():
+            episodes.append(ep_obj)
+            by_id[ep_obj["Id"]] = ep_obj
+
+    core.SERIES_INFO_CACHE[cache_key] = {"ts": time.time(), "seasons": seasons, "episodes": episodes, "by_id": by_id}
+    return seasons, episodes, by_id
+
+    disp_url = core.get_dispatcharr_url()
+    async with httpx.AsyncClient(timeout=30.0) as cl:
+        r = await cl.get(
+            f"{disp_url}/player_api.php",
+            params={"username": session["username"], "password": session["password"], "action": "get_series_info", "series_id": series_id_num}
+        )
         data = r.json() if r.status_code == 200 else {}
 
     episodes_raw = data.get("episodes") or {}

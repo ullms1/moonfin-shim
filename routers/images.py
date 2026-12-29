@@ -337,6 +337,18 @@ async def get_item_image(request: Request, item_id: str, image_index: int = 0):
             if item_id in cached["by_id"]:
                 target_url = cached["by_id"][item_id].get("_LogoUrl")
                 break
+        if not target_url:
+            try:
+                with db.get_conn() as conn:
+                    r_ep = conn.execute("SELECT json_extract(data_json, '$._LogoUrl'), json_extract(data_json, '$.SeriesId') FROM items WHERE id=? LIMIT 1", (item_id,)).fetchone()
+                    if r_ep:
+                        target_url = r_ep[0]
+                        if not target_url and r_ep[1]:
+                            r_ser = conn.execute("SELECT json_extract(data_json, '$._LogoUrl'), json_extract(data_json, '$._TmdbBackdropUrl') FROM items WHERE id=? LIMIT 1", (r_ep[1],)).fetchone()
+                            if r_ser:
+                                target_url = r_ser[0] or r_ser[1]
+            except Exception:
+                pass
     else:
         items, _, prog_by_id = await _do_fetch_channels(session)
         if item_id in prog_by_id and prog_by_id[item_id].get("_IconUrl"):
