@@ -2254,6 +2254,10 @@ async def get_single_item(request: Request, item_id: str, user_id: str = ""):
                     it["MediaStreams"] = next(iter(ms)).get("MediaStreams", [])
                 it["HasSubtitles"] = True
                 _attach_episode_chapters(session, uid, it)
+                if it.get("SeriesId"):
+                    it["ParentBackdropItemId"] = it["SeriesId"]
+                    if not it.get("ParentBackdropImageTags"):
+                        it["ParentBackdropImageTags"] = [f"bd_{it['SeriesId']}"]
             return it
 
     channels, _, prog_by_id = await fetch_dispatcharr_channels(session)

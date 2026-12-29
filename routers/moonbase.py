@@ -68,68 +68,102 @@ def _get_norm_lib_index(conn, uid: str) -> dict:
     idx_map = {}
     rows = conn.execute("SELECT id, type, name FROM items WHERE type IN ('Movie', 'Series')").fetchall()
     for r in rows:
-        norm_t = core.norm_title_str(r[2])
-        idx_map[(r[1], norm_t)] = r[0]
+        iid, itype, iname = r[0], r[1], r[2] or ""
+        nn = core.norm_title_str(iname)
+        if not nn:
+            continue
+        ym = re.search(r"\((19\d{2}|20\d{2})\)", iname)
+        iy = int(ym.group(1)) if ym else None
+        raw_u = iname.upper()
+        is_en = ("[EN]" in raw_u or "EN -" in raw_u or "US -" in raw_u or "US |" in raw_u or not re.match(r"^\s*[A-Z]{2,3}\s*[-:|/]", raw_u))
+        idx_map.setdefault((itype, nn), []).append((iid, iy, is_en))
     _NORM_LIB_INDEX[uid] = idx_map
     return idx_map
 
 
 def _match_tmdb_batch_sync(uid: str, rows_to_check: list):
+    dirty = False
+    pending_db = []
     with db.get_conn() as conn:
         _ensure_tmdb_index(conn)
-        idx_map = _get_norm_lib_index(conn, uid)
-        for target_type, tid_s, title, year, bd_path, orig_title in rows_to_check:
-            norm_t = core.norm_title_str(title)
-            match_id = idx_map.get((target_type, norm_t))
-            if not match_id and orig_title:
-                match_id = idx_map.get((target_type, core.norm_title_str(orig_title)))
-            if match_id:
-                conn.execute("INSERT OR REPLACE INTO tmdb_index (user_id, tmdb_id, item_id) VALUES (?, ?, ?)", (uid, tid_s, match_id))
-        conn.commit()
+        lib_map = _get_norm_lib_index(conn, uid)
+        for item_info in rows_to_check:
+            mtype, tid, title, year, b_path = item_info[:5]
+            orig_title = item_info[5] if len(item_info) > 5 else ""
+            ck = f"{uid}:{mtype}:{tid}"
+            if _TMDB_MATCH_CACHE.get(ck):
+                continue
+            matched_id = None
+            wanted_norms = [core.norm_title_str(q) for q in (title, orig_title) if q]
+            wanted_norms = [w for w in dict.fromkeys(wanted_norms) if w]
+            best_cand = None
+            for wn in wanted_norms:
+                for iid, iy, is_en in lib_map.get((mtype, wn), []):
+                    if year and iy and abs(iy - year) > 2:
+                        continue
+                    if is_en:
+                        best_cand = iid
+                        break
+                    if not best_cand:
+                        best_cand = iid
+                if best_cand:
+                    break
+            if best_cand:
+                matched_id = best_cand
+                pending_db.append((best_cand, tid, b_path))
+            _TMDB_MATCH_CACHE[ck] = matched_id
+            dirty = True
+
+        if pending_db:
+            img_bd = "https://image.tmdb.org/t/p/w780"
+            for item_id_db, tid_val, bp_val in pending_db:
+                conn.execute("INSERT OR REPLACE INTO tmdb_index (user_id, tmdb_id, item_id) VALUES (?, ?, ?)", (uid, tid_val, item_id_db))
+                r_db = conn.execute("SELECT data_json FROM items WHERE id=?", (item_id_db,)).fetchone()
+                if r_db:
+                    dj = json.loads(r_db[0])
+                    dj.setdefault("ProviderIds", {})["Tmdb"] = tid_val
+                    if bp_val:
+                        dj["_TmdbBackdropUrl"] = f"{img_bd}{bp_val}"
+                        dj.setdefault("BackdropImageTags", ["tmdb"])
+                    conn.execute("UPDATE items SET data_json=? WHERE id=?", (json.dumps(dj), item_id_db))
+    if dirty:
+        core.save_json(_TMDB_MATCH_FILE, _TMDB_MATCH_CACHE)
 
 
 def _tmdb_to_moonfin_item(row: dict, media_hint: str, rank: int = 1, uid: str = "") -> dict:
-    tid = str(int(row.get("id") or 0))
     is_tv = (media_hint == "tv" or bool(row.get("first_air_date")) or ("name" in row and "title" not in row))
-    title = row.get("title") or row.get("name") or "Unknown"
-    rel_date = row.get("release_date") or row.get("first_air_date") or ""
-    year = int(rel_date[:4]) if len(rel_date) >= 4 and rel_date[:4].isdigit() else None
-    overview = row.get("overview") or ""
-    vote_avg = row.get("vote_average")
-    pop = row.get("popularity") or 0
+    mtype = "Series" if is_tv else "Movie"
+    title = row.get("title") or row.get("name") or "Untitled"
+    rel = row.get("release_date") or row.get("first_air_date") or ""
+    year = int(rel[:4]) if len(rel) >= 4 and rel[:4].isdigit() else None
+    tid_int = int(row.get("id") or 0)
+    tid = str(tid_int)
+    p_path = row.get("poster_path") or ""
+    b_path = row.get("backdrop_path") or ""
+    img_base = "https://image.tmdb.org/t/p/"
+    poster_full = f"{img_base}w500{p_path}" if p_path else None
+    backdrop_full = f"{img_base}w780{b_path}" if b_path else poster_full
+    vote_avg = round(float(row["vote_average"]), 1) if row.get("vote_average") else None
 
-    img_base = "https://image.tmdb.org/t/p/w500"
-    orig_base = "https://image.tmdb.org/t/p/original"
-    post_path = row.get("poster_path")
-    bd_path = row.get("backdrop_path")
-    poster_url = f"{img_base}{post_path}" if post_path else ""
-    backdrop_url = f"{orig_base}{bd_path}" if bd_path else ""
+    ck = f"{uid}:{mtype}:{tid}" if uid else ""
+    is_matched = bool(_TMDB_MATCH_CACHE.get(ck)) if ck else False
 
-    match_id = None
-    with db.get_conn() as conn:
-        _ensure_tmdb_index(conn)
-        r = conn.execute("SELECT item_id FROM tmdb_index WHERE user_id=? AND tmdb_id=? LIMIT 1", (uid, tid)).fetchone()
-        if r and r[0]:
-            match_id = r[0]
-
-    is_matched = bool(match_id)
-    real_id = match_id or f"tmdb_{'tv_' if is_tv else 'movie_'}{tid}"
+    ov = (row.get("overview") or "").strip()
+    if rel:
+        ov = f"Release Date: {rel} • {ov}" if ov else f"Release Date: {rel}"
 
     item = {
-        "id": real_id,
+        "id": tid_int,
         "name": title,
-        "title": title,
-        "type": "Series" if is_tv else "Movie",
-        "mediaType": "tv" if is_tv else "movie",
-        "tmdbId": tid,
-        "isMatched": is_matched,
+        "type": mtype,
         "rank": rank,
-        "overview": overview,
-        "popularity": pop,
-        "posterUrl": poster_url,
-        "backdropUrl": backdrop_url,
-        "imageUrl": poster_url,
-        "thumbUrl": backdrop_url
+        "providerIds": {"Tmdb": tid},
+        "posterUrl": poster_full,
+        "backdropUrl": backdrop_full,
+        "thumbUrl": backdrop_full,
+        "thumbnailUrl": backdrop_full,
+        "releaseDate": rel or None,
+        "overview": ov
     }
     if year:
         item["productionYear"] = year
