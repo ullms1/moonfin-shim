@@ -11,7 +11,7 @@ import db
 import core
 import dvr
 import siriusxm
-from routers import moonbase, library
+from routers import moonbase, library, livetv
 import sync_worker
 
 router = APIRouter()
@@ -90,7 +90,7 @@ async def _do_fetch_series(session):
     return await fn(session)
 
 async def _do_fetch_channels(session):
-    fn = _FETCH_CHANNELS_FN or sync_worker.fetch_dispatcharr_channels
+    fn = _FETCH_CHANNELS_FN or livetv.fetch_dispatcharr_channels
     return await fn(session)
 
 def _get_vod_cache():

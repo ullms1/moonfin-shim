@@ -970,7 +970,7 @@ def init_all_router_hooks():
         img_cache_dir=IMG_CACHE_DIR,
         fetch_vod_fn=sync_worker.fetch_dispatcharr_vod,
         fetch_series_fn=sync_worker.fetch_dispatcharr_series,
-        fetch_channels_fn=sync_worker.fetch_dispatcharr_channels,
+        fetch_channels_fn=livetv.fetch_dispatcharr_channels,
         vod_cache=sync_worker.VOD_CACHE,
         series_cache=sync_worker.SERIES_CACHE,
         series_info_cache=core.SERIES_INFO_CACHE,
