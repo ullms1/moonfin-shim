@@ -262,7 +262,7 @@ async def session_playing_progress(request: Request):
         is_done = (rt > 0 and ticks >= rt * _get_watched_threshold_ratio())
         now_iso_p = datetime.now(timezone.utc).isoformat()
         if is_done:
-            core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
+            core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None); core.UNPLAYED_MEM_CACHE["ts"] = 0
             db.update_watch(uid, item_id, ticks=0, played=True)
             core.update_user_item_state(uid, item_id, {"PlaybackPositionTicks": 0, "Played": True, "PlayCount": 1, "_LiveWatched": True, "HideFromResume": False, "LastPlayedDate": now_iso_p, **sub_dict})
             request.app.state.nextup_cache = {}
@@ -301,7 +301,7 @@ async def session_playing_stopped(request: Request):
         rt = _resolve_item_runtime_ticks(request.app.state, uid, item_id, item)
         is_done = (rt > 0 and ticks >= rt * _get_watched_threshold_ratio())
         now_iso_s = datetime.now(timezone.utc).isoformat()
-        core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
+        core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None); core.UNPLAYED_MEM_CACHE["ts"] = 0
         db.update_watch(uid, item_id, ticks=(0 if is_done else ticks), played=is_done)
         if is_done:
             core.update_user_item_state(uid, item_id, {"PlaybackPositionTicks": 0, "Played": True, "PlayCount": 1, "LastPlayedDate": now_iso_s, **sub_dict})
@@ -321,7 +321,7 @@ async def mark_item_played(request: Request, item_id: str, user_id: str = ""):
     session = core.get_session(request)
     uid = session["user_id"]
     now_iso_mp = datetime.now(timezone.utc).isoformat()
-    core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
+    core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None); core.UNPLAYED_MEM_CACHE["ts"] = 0
     if item_id.startswith(("season_", "series_")):
         child_eps = await _expand_season_or_series_eps(session, item_id)
         def _bulk_play():
@@ -340,7 +340,7 @@ async def mark_item_played(request: Request, item_id: str, user_id: str = ""):
                         db.update_watch(uid, _alt_b["id"], ticks=0, played=True)
             core.save_json(core.PLAYBACK_FILE, all_state)
         await asyncio.to_thread(_bulk_play)
-        core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
+        core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None); core.UNPLAYED_MEM_CACHE["ts"] = 0
         request.app.state.nextup_cache = {}
         res_ud = {"Played": True, "PlaybackPositionTicks": 0, "PlayCount": 1, "LastPlayedDate": now_iso_mp}
         asyncio.create_task(broadcast_ws_user_data(uid, item_id, res_ud, [e["Id"] for e in child_eps]))
@@ -375,7 +375,7 @@ async def mark_item_played(request: Request, item_id: str, user_id: str = ""):
         core.save_json(core.PLAYBACK_FILE, all_state)
 
     await asyncio.to_thread(_persist_played_sync)
-    core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
+    core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None); core.UNPLAYED_MEM_CACHE["ts"] = 0
     request.app.state.nextup_cache = {}
     res_ud = {"Played": True, "PlaybackPositionTicks": 0, "PlayCount": 1, "LastPlayedDate": now_iso_mp}
     asyncio.create_task(broadcast_ws_user_data(uid, item_id, res_ud))
@@ -387,7 +387,7 @@ async def mark_item_played(request: Request, item_id: str, user_id: str = ""):
 async def mark_item_unplayed(request: Request, item_id: str, user_id: str = ""):
     session = core.get_session(request)
     uid = session["user_id"]
-    core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
+    core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None); core.UNPLAYED_MEM_CACHE["ts"] = 0
     if item_id.startswith(("season_", "series_")):
         child_eps = await _expand_season_or_series_eps(session, item_id)
         def _bulk_unplay():
@@ -403,7 +403,7 @@ async def mark_item_unplayed(request: Request, item_id: str, user_id: str = ""):
                         db.update_watch(uid, _alt_b["id"], ticks=0, played=False)
             core.save_json(core.PLAYBACK_FILE, all_state)
         await asyncio.to_thread(_bulk_unplay)
-        core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None)
+        core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None); core.UNPLAYED_MEM_CACHE["ts"] = 0
         request.app.state.nextup_cache = {}
         res_ud = {"Played": False, "PlaybackPositionTicks": 0, "PlayCount": 0}
         asyncio.create_task(broadcast_ws_user_data(uid, item_id, res_ud, [e["Id"] for e in child_eps]))

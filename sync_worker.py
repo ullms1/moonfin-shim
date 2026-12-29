@@ -561,7 +561,12 @@ def _get_series_counts(user_id: str, series_id: str) -> tuple[int, int]:
     try:
         now_t = time.time()
         u_cache = core.UNPLAYED_MEM_CACHE
-        if now_t - u_cache.get("ts", 0) > 120 or not u_cache.get("ep_ids_by_ser"):
+        needs_reload = (
+            now_t - u_cache.get("ts", 0) > 120
+            or not u_cache.get("ep_ids_by_ser")
+            or user_id not in u_cache.get("played_by_user", {})
+        )
+        if needs_reload:
             ep_map = {}
             with db.get_conn() as conn:
                 for r in conn.execute("SELECT id, data_json FROM items WHERE type='Episode'"):
@@ -589,34 +594,6 @@ def _get_series_counts(user_id: str, series_id: str) -> tuple[int, int]:
         return total, max(0, total - p_cnt)
     except Exception:
         return (0, 0)
-    u_cache = core.UNPLAYED_MEM_CACHE
-    now = time.time()
-    if (now - u_cache.get("ts", 0)) > 60:
-        with db.get_conn() as conn:
-            all_eps = conn.execute("SELECT id, data_json FROM items WHERE type='Episode'").fetchall()
-            played_rows = conn.execute("SELECT user_id, item_id FROM watch_state WHERE played=1").fetchall()
-        ep_by_ser, ser_by_ep = {}, {}
-        for row in all_eps:
-            try:
-                dj = json.loads(row[1])
-                sid = dj.get("SeriesId")
-                if sid:
-                    ep_by_ser.setdefault(sid, set()).add(row[0])
-                    ser_by_ep[row[0]] = sid
-            except Exception:
-                pass
-        played_by_u = {}
-        for r in played_rows:
-            played_by_u.setdefault(r[0], set()).add(r[1])
-        u_cache.update({"ts": now, "ep_ids_by_ser": ep_by_ser, "ser_by_ep": ser_by_ep, "played_by_user": played_by_u})
-
-    all_ep_ids = u_cache["ep_ids_by_ser"].get(series_id, set())
-    total = len(all_ep_ids)
-    if total == 0:
-        return 0, 0
-    u_played = u_cache["played_by_user"].get(user_id, set())
-    p_cnt = len(all_ep_ids.intersection(u_played))
-    return total, max(0, total - p_cnt)
 
 
 def _get_series_unplayed_count(user_id: str, series_id: str) -> int:
