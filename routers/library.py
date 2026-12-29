@@ -1353,3 +1353,201 @@ async def stream_subtitle(request: Request, item_id: str, media_source_id: str, 
     if os.path.exists(cache_file):
         return Response(content=open(cache_file, "rb").read(), media_type=mime)
     return Response(content="WEBVTT\n\n", media_type="text/vtt; charset=utf-8")
+
+# ---------------------------------------------------------
+# SHOWS SEASONS & EPISODES
+# ---------------------------------------------------------
+@router.get("/Shows/{series_id}/Seasons")
+async def get_series_seasons(request: Request, series_id: str):
+    session = core.get_session(request)
+    sid_num = series_id.replace("series_", "")
+    seasons, _, _ = await _FETCH_SERIES_DETAIL_FN(session, sid_num)
+    uid = session["user_id"]
+    return {"Items": [_attach_user_data(uid, s) for s in seasons], "TotalRecordCount": len(seasons)}
+
+
+@router.get("/Shows/{series_id}/Episodes")
+async def get_series_episodes(
+    request: Request,
+    series_id: str,
+    SeasonId: str = Query(default=""),
+    Season: int = Query(default=None)
+):
+    session = core.get_session(request)
+    sid_num = _from_jf_uuid(series_id).replace("series_", "")
+    _, episodes, _ = await _FETCH_SERIES_DETAIL_FN(session, sid_num)
+    uid = session["user_id"]
+
+    qp = request.query_params
+    raw_s_id = SeasonId or qp.get("seasonId") or qp.get("SeasonId") or ""
+    resolved_season_id = _from_jf_uuid(raw_s_id) if raw_s_id else ""
+
+    target_s_num = Season
+    if target_s_num is None:
+        sn_p = qp.get("season") or qp.get("Season")
+        if sn_p is not None and str(sn_p).isdigit():
+            target_s_num = int(sn_p)
+    if target_s_num is None and resolved_season_id:
+        sp = resolved_season_id.split("_")
+        if len(sp) >= 3 and sp[-1].isdigit():
+            target_s_num = int(sp[-1])
+
+    filtered = []
+    for ep in episodes:
+        if resolved_season_id and ep.get("SeasonId") != resolved_season_id:
+            if target_s_num is not None and int(ep.get("ParentIndexNumber") or 0) != target_s_num:
+                continue
+            elif target_s_num is None:
+                continue
+        elif target_s_num is not None and int(ep.get("ParentIndexNumber") or 0) != target_s_num:
+            continue
+        filtered.append(_attach_user_data(uid, ep))
+    return {"Items": filtered, "TotalRecordCount": len(filtered)}
+
+
+# ---------------------------------------------------------
+# GENRES CATALOG
+# ---------------------------------------------------------
+_GENRE_CACHE = {}
+
+def _build_genre_catalog(target_type: str = None):
+    now = time.time()
+    cache_key = target_type or "all"
+    if not hasattr(_build_genre_catalog, "_typed_cache"):
+        _build_genre_catalog._typed_cache = {}
+    cached = _build_genre_catalog._typed_cache.get(cache_key)
+    if cached and (now - cached["ts"]) < 600:
+        return cached["genres"], cached["by_id"], cached["by_name"]
+
+    with db.get_conn() as conn:
+        if target_type == "Movie":
+            rows = conn.execute("SELECT type, data_json FROM items WHERE type = 'Movie'").fetchall()
+        elif target_type == "Series":
+            rows = conn.execute("SELECT type, data_json FROM items WHERE type = 'Series'").fetchall()
+        else:
+            rows = conn.execute("SELECT type, data_json FROM items WHERE type IN ('Movie', 'Series')").fetchall()
+
+    counts = {}
+    sample_art = {}
+
+    for itype, raw in rows:
+        if not raw:
+            continue
+        try:
+            d = core.json.loads(raw)
+        except Exception:
+            continue
+        g_raw = d.get("Genres") or []
+        if isinstance(g_raw, str):
+            g_raw = [x.strip() for x in g_raw.split(",") if x.strip()]
+
+        primary_tag = (d.get("ImageTags") or {}).get("Primary")
+        item_id = d.get("Id")
+
+        matched_tmdb = set()
+        for g in g_raw:
+            g_clean = g.strip()
+            if g_clean.lower() in OFFICIAL_TMDB_GENRES_LOWER:
+                canonical = next((og for og in OFFICIAL_TMDB_GENRES if og.lower() == g_clean.lower()), g_clean)
+                matched_tmdb.add(canonical)
+
+        if matched_tmdb:
+            for g_name in matched_tmdb:
+                counts[g_name] = counts.get(g_name, 0) + 1
+                if g_name not in sample_art and primary_tag and item_id:
+                    sample_art[g_name] = (item_id, primary_tag)
+        else:
+            gnf = "Genre Not Found"
+            counts[gnf] = counts.get(gnf, 0) + 1
+            if gnf not in sample_art and primary_tag and item_id:
+                sample_art[gnf] = (item_id, primary_tag)
+
+    genres_list = []
+    by_id = {}
+    by_name = {}
+
+    sorted_names = sorted([g for g in counts.keys() if g != "Genre Not Found"])
+    if "Genre Not Found" in counts:
+        sorted_names.append("Genre Not Found")
+
+    import hashlib
+    for g_name in sorted_names:
+        gid = "genre_" + hashlib.md5(g_name.lower().encode()).hexdigest()[:10]
+        dto = {
+            "Name": g_name,
+            "ServerId": core.SERVER_ID,
+            "Id": gid,
+            "Type": "Genre",
+            "IsFolder": True,
+            "ItemCount": counts[g_name]
+        }
+        if g_name in sample_art:
+            dto["ImageTags"] = {"Primary": sample_art[g_name][1]}
+            dto["_SampleItemId"] = sample_art[g_name][0]
+        genres_list.append(dto)
+        by_id[gid] = dto
+        by_name[g_name.lower()] = dto
+
+    _GENRE_CACHE["ts"] = now
+    _GENRE_CACHE["genres"] = genres_list
+    _GENRE_CACHE["by_id"] = by_id
+    _GENRE_CACHE["by_name"] = by_name
+    _build_genre_catalog._typed_cache[cache_key] = {
+        "ts": now,
+        "genres": genres_list,
+        "by_id": by_id,
+        "by_name": by_name
+    }
+    return genres_list, by_id, by_name
+
+
+@router.get("/Genres")
+@router.get("/Users/{user_id}/Genres")
+async def get_genres(
+    request: Request,
+    user_id: str = "",
+    StartIndex: int = Query(default=0),
+    Limit: int = Query(default=100),
+    SearchTerm: str = Query(default=""),
+    IncludeItemTypes: str = Query(default=None),
+    parentId: str = Query(default=None)
+):
+    target_type = None
+    types = (IncludeItemTypes or "").split(",")
+    if "Movie" in types and "Series" not in types:
+        target_type = "Movie"
+    elif "Series" in types and "Movie" not in types:
+        target_type = "Series"
+    elif parentId in ("movies_view", "movies", "vod"):
+        target_type = "Movie"
+    elif parentId in ("series_view", "shows_view", "series", "shows"):
+        target_type = "Series"
+
+    all_g, _, _ = _build_genre_catalog(target_type=target_type)
+    filtered = all_g
+    if SearchTerm:
+        st = SearchTerm.lower().strip()
+        filtered = [g for g in filtered if st in g["Name"].lower()]
+
+    total = len(filtered)
+    paged = filtered[StartIndex:StartIndex + Limit] if Limit > 0 else filtered[StartIndex:]
+    return {"Items": paged, "TotalRecordCount": total}
+
+
+@router.get("/Genres/{name_or_id}")
+@router.get("/Users/{user_id}/Genres/{name_or_id}")
+async def get_single_genre(request: Request, name_or_id: str, user_id: str = ""):
+    _, by_id, by_name = _build_genre_catalog()
+    if name_or_id in by_id:
+        return by_id[name_or_id]
+    nl = name_or_id.lower()
+    if nl in by_name:
+        return by_name[nl]
+    import hashlib
+    return {
+        "Name": name_or_id,
+        "ServerId": core.SERVER_ID,
+        "Id": "genre_" + hashlib.md5(nl.encode()).hexdigest()[:10],
+        "Type": "Genre",
+        "IsFolder": True
+    }
