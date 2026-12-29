@@ -272,6 +272,7 @@ async def _fetch_series_detail_locked(session: dict, series_id_num: str, cache_k
             "IndexNumber": s_num,
             "SeriesId": series_id,
             "SeriesName": series_name,
+                    "ProductionYear": int(str((data.get("info") or {}).get("year", "")).strip()) if str((data.get("info") or {}).get("year", "")).strip().isdigit() else None,
             "IsFolder": True
         }
         seasons.append(s_obj)
@@ -327,23 +328,57 @@ async def _fetch_series_detail_locked(session: dict, series_id_num: str, cache_k
 
 
 def _apply_episode_unplayed_badges(user_id: str, ep_list: list) -> list:
-    pb_user = core.get_pb_mem().get(user_id, {})
-    out = []
-    for ep in ep_list:
-        ep_c = dict(ep)
-        eid = ep_c.get("Id", "")
-        st = pb_user.get(eid, {})
-        ep_c["UserData"] = {
-            "PlaybackPositionTicks": st.get("PlaybackPositionTicks", 0),
-            "PlayCount": 1 if st.get("Played") else 0,
-            "Played": bool(st.get("Played")),
-            "IsFavorite": bool(st.get("IsFavorite", False))
-        }
-        out.append(ep_c)
-    return out
+    for it in ep_list:
+        if it.get("Type") == "Episode" and it.get("SeriesId"):
+            try:
+                unp = _get_series_unplayed_count(user_id, it["SeriesId"])
+                if unp > 0:
+                    it.setdefault("UserData", {})["UnplayedItemCount"] = unp
+                    it["SeriesUnplayedItemCount"] = unp
+                    if it.get("SeriesPrimaryImageTag"):
+                        it["SeriesPrimaryImageTag"] = f"unp_{unp}"
+                    if isinstance(it.get("ImageTags"), dict) and "Primary" in it["ImageTags"]:
+                        it["ImageTags"] = dict(it["ImageTags"])
+                        it["ImageTags"]["Primary"] = f"unp_{unp}"
+            except Exception:
+                pass
+    return ep_list
 
 
 def _get_series_counts(user_id: str, series_id: str) -> tuple[int, int]:
+    if not user_id or not series_id:
+        return (0, 0)
+    try:
+        now_t = time.time()
+        u_cache = core.UNPLAYED_MEM_CACHE
+        if now_t - u_cache.get("ts", 0) > 120 or not u_cache.get("ep_ids_by_ser"):
+            ep_map = {}
+            with db.get_conn() as conn:
+                for r in conn.execute("SELECT id, data_json FROM items WHERE type='Episode'"):
+                    eid = r[0]
+                    dj = r[1] or ""
+                    idx = dj.find('"SeriesId"')
+                    if idx != -1:
+                        q1 = dj.find('"', idx + 10)
+                        q2 = dj.find('"', q1 + 1) if q1 != -1 else -1
+                        if q1 != -1 and q2 != -1:
+                            sid_v = dj[q1 + 1:q2]
+                            ep_map.setdefault(sid_v, set()).add(eid)
+                played_rows = conn.execute("SELECT user_id, item_id FROM watch_state WHERE played=1").fetchall()
+            played_by_u = {}
+            for r in played_rows:
+                played_by_u.setdefault(r[0], set()).add(r[1])
+            u_cache.update({"ts": now_t, "ep_ids_by_ser": ep_map, "played_by_user": played_by_u})
+
+        all_ep_ids = u_cache["ep_ids_by_ser"].get(series_id, set())
+        total = len(all_ep_ids)
+        if total == 0:
+            return 0, 0
+        u_played = u_cache["played_by_user"].get(user_id, set())
+        p_cnt = len(all_ep_ids.intersection(u_played))
+        return total, max(0, total - p_cnt)
+    except Exception:
+        return (0, 0)
     u_cache = core.UNPLAYED_MEM_CACHE
     now = time.time()
     if (now - u_cache.get("ts", 0)) > 60:

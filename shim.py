@@ -1215,9 +1215,69 @@ _prewarm_tmdb_rows = sync_worker._prewarm_tmdb_rows
 _save_ram_snapshot_sync = sync_worker._save_ram_snapshot_sync
 _hydrate_caches_from_sqlite_sync = sync_worker._hydrate_caches_from_sqlite_sync
 
+def init_all_router_hooks():
+    sync_worker.init_sync_worker(app)
+    playback.init_playback_hooks(
+        find_item_fn=subtitles._find_item_any_cache,
+        fetch_series_detail_fn=sync_worker.fetch_series_detail,
+        detect_credits_fn=sync_worker._bg_detect_episode_credits,
+        credits_mem=sync_worker._CREDITS_MEM
+    )
+    livetv.init_livetv_hooks(
+        app=app,
+        attach_user_data_fn=sync_worker.attach_user_data,
+        prewarm_logos_fn=sync_worker.prewarm_channel_logos
+    )
+    moonbase.init_moonbase_hooks(
+        sync_user_fn=sync_worker.sync_user_to_sqlite
+    )
+    items.init_items_hooks(
+        app=app,
+        sync_user_fn=sync_worker.sync_user_to_sqlite,
+        fetch_series_detail_fn=sync_worker.fetch_series_detail,
+        fetch_vod_fn=sync_worker.fetch_dispatcharr_vod,
+        fetch_series_fn=sync_worker.fetch_dispatcharr_series,
+        get_series_unplayed_count_fn=sync_worker._get_series_unplayed_count,
+        apply_episode_unplayed_badges_fn=sync_worker._apply_episode_unplayed_badges
+    )
+    library.init_library_hooks(
+        app=app,
+        fetch_vod_fn=sync_worker.fetch_dispatcharr_vod,
+        fetch_series_fn=sync_worker.fetch_dispatcharr_series,
+        fetch_channels_fn=livetv.fetch_dispatcharr_channels,
+        fetch_series_detail_fn=sync_worker.fetch_series_detail,
+        attach_user_data_fn=sync_worker.attach_user_data,
+        find_item_any_cache_fn=subtitles._find_item_any_cache,
+        build_genre_catalog_fn=library._build_genre_catalog,
+        get_genres_fn=library.get_genres,
+        detect_credits_fn=sync_worker._bg_detect_episode_credits,
+        resolve_runtime_ticks_fn=items.resolve_item_runtime_ticks,
+        from_jf_uuid_fn=_from_jf_uuid,
+        dispatcharr_url=DISPATCHARR_URL,
+        vod_cache=sync_worker.VOD_CACHE,
+        series_cache=sync_worker.SERIES_CACHE,
+        series_info_cache=core.SERIES_INFO_CACHE,
+        channel_cache=core.CHANNEL_CACHE,
+        credits_mem=sync_worker._CREDITS_MEM,
+        credits_scanning=sync_worker._CREDITS_SCANNING
+    )
+    subtitles.init_subtitles_hooks(
+        app=app,
+        fetch_vod_fn=sync_worker.fetch_dispatcharr_vod,
+        fetch_series_fn=sync_worker.fetch_dispatcharr_series,
+        fetch_series_detail_locked_fn=sync_worker._fetch_series_detail_locked,
+        enrich_item_full_tmdb_fn=library._enrich_item_full_tmdb,
+        vod_cache=sync_worker.VOD_CACHE,
+        series_cache=sync_worker.SERIES_CACHE,
+        series_info_cache=core.SERIES_INFO_CACHE,
+        img_cache_dir=IMG_CACHE_DIR
+    )
+
+init_all_router_hooks()
+
 @app.on_event("startup")
 async def _start_periodic_sync():
-    sync_worker.init_sync_worker(app)
+    init_all_router_hooks()
     await sync_worker._start_periodic_sync()
 
 @app.on_event("startup")
