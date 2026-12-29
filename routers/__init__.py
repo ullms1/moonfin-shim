@@ -1,2 +1,2 @@
 
-from . import library
+from . import library, subtitles
