@@ -416,23 +416,31 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
     cw_all = set(u_pb_nu.get("__emby_cw_norms__") or [])
 
     seen_series_keys = set(resume_series_keys)
+    seen_series_ids = {r.get("SeriesId") for r in await asyncio.to_thread(db.get_resume_items, uid, 60) if r.get("SeriesId")}
 
     deduped_primary = []
     for _nit in final_nu_list:
         _nsn = core.series_identity_key(_nit.get("SeriesName") or "", _nit.get("ProductionYear"))
-        if _nsn and _nsn not in seen_series_keys:
+        _nsid = _nit.get("SeriesId")
+        if _nsn not in seen_series_keys and _nsid not in seen_series_ids:
             seen_series_keys.add(_nsn)
+            if _nsid: seen_series_ids.add(_nsid)
             deduped_primary.append(_nit)
 
     nu_hits.sort(key=lambda x: (int(x.get("ParentIndexNumber") or 0), int(x.get("IndexNumber") or 0)), reverse=True)
 
     for _h in nu_hits:
         _hsn = core.series_identity_key(_h.get("SeriesName") or "", _h.get("ProductionYear"))
-        if not _hsn or _hsn in seen_series_keys:
+        _hsid = _h.get("SeriesId")
+        if not _hsn or _hsn in seen_series_keys or _hsid in seen_series_ids:
             continue
-        if _hsn in cw_all or bool(u_pb_nu.get(_h.get("SeriesId", ""), {}).get("_LiveWatched")):
+        if _hsn in cw_all or bool(u_pb_nu.get(_hsid, {}).get("_LiveWatched")):
             seen_series_keys.add(_hsn)
-            deduped_primary.append(_h)
+            if _hsid: seen_series_ids.add(_hsid)
+            continue
+        seen_series_keys.add(_hsn)
+        if _hsid: seen_series_ids.add(_hsid)
+        deduped_primary.append(_h)
 
     deduped_primary.sort(key=lambda x: str((x.get("UserData") or {}).get("LastPlayedDate") or ""), reverse=True)
     next_up = deduped_primary
