@@ -401,6 +401,7 @@ _infer_device_type = moonbase.infer_device_type
 _get_tmdb_key = moonbase.get_tmdb_key
 _tmdb_get = moonbase.tmdb_get
 _match_tmdb_to_library = moonbase.match_tmdb_to_library
+_ensure_tmdb_index = moonbase._ensure_tmdb_index
 _tmdb_best_match = moonbase.tmdb_best_match
 _clean_search_query = moonbase.clean_search_query
 
