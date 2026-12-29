@@ -136,11 +136,16 @@ def norm_title_str(s: str) -> str:
 
 def series_identity_key(name: str, year: any = None) -> str:
     norm_n = norm_title_str(name)
-    if not year:
-        m = re.search(r"\b(19\d\d|20\d\d)\b", str(name))
-        year = m.group(1) if m else None
+    m = re.search(r"\b(19\d\d|20\d\d)\b", str(name))
+    if m:
+        year = m.group(1)
     y_str = str(int(year)) if year and str(year).isdigit() and int(year) > 1900 else ""
     return f"{norm_n}_{y_str}" if y_str else norm_n
+
+
+def ep_series_identity_key(ep: dict) -> str:
+    s_name = ep.get("SeriesName") or ep.get("Name") or ""
+    return series_identity_key(s_name)
 
 
 def get_pb_mem() -> dict:

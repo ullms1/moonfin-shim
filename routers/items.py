@@ -352,7 +352,7 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
         sid = ep.get("SeriesId", "")
         if not sid or u_pb_nu.get(sid, {}).get("HideFromResume") or u_pb_nu.get(ep.get("Id", ""), {}).get("HideFromResume"):
             continue
-        s_norm = core.series_identity_key(ep.get("SeriesName") or "", ep.get("ProductionYear"))
+        s_norm = core.ep_series_identity_key(ep)
         if s_norm in seen_series or s_norm in hidden_norms:
             continue
         pos = (int(ep.get("ParentIndexNumber") or 0), int(ep.get("IndexNumber") or 0))
@@ -430,11 +430,11 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
     nu_hits.sort(key=lambda x: (int(x.get("ParentIndexNumber") or 0), int(x.get("IndexNumber") or 0)), reverse=True)
 
     for _h in nu_hits:
-        _hsn = core.series_identity_key(_h.get("SeriesName") or "", _h.get("ProductionYear"))
+        _hsn = core.ep_series_identity_key(_h)
         _hsid = _h.get("SeriesId")
         if not _hsn or _hsn in seen_series_keys or _hsid in seen_series_ids:
             continue
-        if _hsn in cw_all or bool(u_pb_nu.get(_hsid, {}).get("_LiveWatched")):
+        if _hsn in resume_series_keys or _hsid in seen_series_ids:
             seen_series_keys.add(_hsn)
             if _hsid: seen_series_ids.add(_hsid)
             continue
