@@ -281,7 +281,7 @@ async def _fetch_series_detail_locked(session: dict, series_id_num: str, cache_k
         if r_sr:
             dj_sr = json.loads(r_sr[0])
             tmdb_tv_id = (dj_sr.get("ProviderIds") or {}).get("Tmdb")
-        if not tmdb_tv_id and moonbase._get_tmdb_key():
+        if not tmdb_tv_id and moonbase.get_tmdb_key():
             yr_sn = dj_sr.get("ProductionYear") if dj_sr else (int(str(info.get("year", "")).strip()) if str(info.get("year", "")).strip().isdigit() else None)
             first_s = await moonbase.tmdb_best_match("tv", series_name, yr_sn)
             if first_s:
@@ -309,7 +309,7 @@ async def _fetch_series_detail_locked(session: dict, series_id_num: str, cache_k
                 sorted_seasons.append((1, elist))
 
     tmdb_season_map = {}
-    if tmdb_tv_id and moonbase._get_tmdb_key() and sorted_seasons:
+    if tmdb_tv_id and moonbase.get_tmdb_key() and sorted_seasons:
         s_nums = [sn for sn, _ in sorted_seasons]
         try:
             s_res_list = await asyncio.gather(*[moonbase.tmdb_get(f"tv/{tmdb_tv_id}/season/{sn}") for sn in s_nums], return_exceptions=True)

@@ -759,3 +759,5 @@ async def get_user_views(request: Request, user_id: str = ""):
     if siriusxm.is_enabled():
         views.append({"Name": "SiriusXM", "ServerId": core.SERVER_ID, "Id": siriusxm.MUSIC_VIEW_ID, "Type": "CollectionFolder", "CollectionType": "music", "IsFolder": True})
     return {"Items": views, "TotalRecordCount": len(views)}
+# Backward compatibility alias
+_get_tmdb_key = get_tmdb_key
