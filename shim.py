@@ -1,5 +1,5 @@
 import core
-from routers import auth_system, playback, livetv, items, moonbase, library, subtitles, images
+from routers import auth_system, playback, livetv, items, moonbase, library, subtitles, images, streaming
 import sync_worker
 import discovery
 import epg
@@ -45,6 +45,7 @@ app.include_router(moonbase.router)
 app.include_router(library.router)
 app.include_router(subtitles.router)
 app.include_router(images.router)
+app.include_router(streaming.router)
 app.include_router(sync_worker.router)
 from urllib.parse import urlencode, parse_qsl
 
@@ -459,451 +460,22 @@ _CREDITS_SCANNING = sync_worker._CREDITS_SCANNING
 _bg_detect_episode_credits = sync_worker._bg_detect_episode_credits
 _resolve_vod_or_ep_url = sync_worker._resolve_vod_or_ep_url
 
-async def _stream_remux_fmp4(request: Request, target_url: str):
-    raw_ticks = request.query_params.get("StartTimeTicks") or request.query_params.get("startTimeTicks") or "0"
-    try:
-        start_sec = max(0.0, int(raw_ticks) / 10_000_000.0)
-    except Exception:
-        start_sec = 0.0
-    ff_args = [
-        "ffmpeg", "-v", "quiet", "-user_agent", "VLC/3.0.18 LibVLC/3.0.18",
-        "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5",
-    ]
-    if start_sec > 0.5:
-        ff_args.extend(["-ss", f"{start_sec:.3f}"])
-    ff_args.extend([
-        "-i", target_url, "-map", "0:v:0", "-map", "0:a:0?",
-        "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ac", "2",
-        "-movflags", "frag_keyframe+empty_moov+default_base_moof", "-f", "mp4", "pipe:1",
-    ])
-    proc = await _aio.create_subprocess_exec(
-        *ff_args,
-        stdout=_aio.subprocess.PIPE, stderr=_aio.subprocess.DEVNULL
-    )
-    async def _gen_fmp4():
-        try:
-            while True:
-                if await request.is_disconnected():
-                    break
-                chunk = await proc.stdout.read(65536)
-                if not chunk:
-                    break
-                yield chunk
-        finally:
-            try:
-                proc.kill()
-                await proc.wait()
-            except Exception:
-                pass
-    return StreamingResponse(_gen_fmp4(), headers={"X-Accel-Buffering": "no", "Cache-Control": "no-cache"}, media_type="video/mp4")
-
-async def _resolve_vod_or_ep_url(session: dict, eff_id: str) -> tuple[str, int]:
-    if eff_id.startswith("vod_"):
-        vid = eff_id.replace("vod_", "")
-        _, vod_by_id = await fetch_dispatcharr_vod(session)
-        it = vod_by_id.get(eff_id) or {}
-        ext = it.get("_ContainerExt") or it.get("Container") or "mp4"
-        dur_s = int((it.get("RunTimeTicks") or 7200 * 10_000_000) / 10_000_000)
-        return f"{DISPATCHARR_URL}/movie/{session['username']}/{session['password']}/{vid}.{ext}", max(dur_s, 600)
-    eid = eff_id.replace("ep_", "")
-    ext = ""
-    dur_s = 3600
-    for cached in SERIES_INFO_CACHE.values():
-        by_id = cached.get("by_id", {})
-        if eff_id in by_id:
-            ext = by_id[eff_id].get("_ContainerExt") or by_id[eff_id].get("Container") or ""
-            dur_s = int((by_id[eff_id].get("RunTimeTicks") or 3600 * 10_000_000) / 10_000_000)
-            break
-        for ep_obj in by_id.values():
-            for alt in ep_obj.get("_AltSources") or []:
-                if alt.get("id") == eff_id and alt.get("ext"):
-                    ext = alt["ext"]
-                    break
-            if ext:
-                break
-        if ext:
-            break
-    if not ext:
-        it_db = db.get_item_by_id(session["user_id"], eff_id) or {}
-        ext = it_db.get("_ContainerExt") or "mkv"
-        if it_db.get("RunTimeTicks"):
-            dur_s = int(it_db["RunTimeTicks"] / 10_000_000)
-    return f"{DISPATCHARR_URL}/series/{session['username']}/{session['password']}/{eid}.{ext or 'mkv'}", max(dur_s, 600)
-
-_HLS_PROCS = {}
-_HLS_LOCKS = {}
-
-async def _ensure_continuous_hls(session: dict, eff_id: str, start_seg: int = 0) -> str:
-  lock = _HLS_LOCKS.setdefault(eff_id, asyncio.Lock())
-  async with lock:
-    base_dir = f"/tmp/moonfin_hls/{eff_id}"
-    os.makedirs(base_dir, exist_ok=True)
-    seg_path = os.path.join(base_dir, f"seg_{start_seg:05d}.ts")
-    info = _HLS_PROCS.get(eff_id)
-    now_t = time.time()
-    if info:
-        info["last_access"] = now_t
-        proc = info.get("proc")
-        if os.path.exists(seg_path) and os.path.getsize(seg_path) > 0:
-            return seg_path
-        if proc and proc.returncode == 0 and start_seg >= info.get("start_seg", 0):
-            return "__EOF__"
-        if proc and proc.returncode is None and info.get("start_seg", 0) <= start_seg <= info.get("start_seg", 0) + 15:
-            for _ in range(80):
-                if os.path.exists(seg_path) and os.path.getsize(seg_path) > 0:
-                    await asyncio.sleep(0.08)
-                    return seg_path
-                if proc.returncode == 0:
-                    return "__EOF__"
-                await asyncio.sleep(0.1)
-            return seg_path
-        if proc and proc.returncode is None:
-            try:
-                proc.kill()
-                await proc.wait()
-            except Exception:
-                pass
-
-    for fn in os.listdir(base_dir):
-        try:
-            os.remove(os.path.join(base_dir, fn))
-        except Exception:
-            pass
-
-    target_url, _ = await _resolve_vod_or_ep_url(session, eff_id)
-    seg_len = 6
-    start_s = start_seg * seg_len
-    v_tags_h = getattr(app.state, "vid_meta_cache", {}).get(eff_id) or []
-    v_upper = [str(t).upper() for t in v_tags_h]
-    if not v_upper:
-        try:
-            pr_p = await _aio.create_subprocess_exec(
-                "ffprobe", "-v", "error", "-user_agent", "VLC/3.0.18 LibVLC/3.0.18",
-                "-select_streams", "v:0", "-show_entries", "stream=codec_name",
-                "-of", "default=nw=1:nk=1", target_url,
-                stdout=_aio.subprocess.PIPE, stderr=_aio.subprocess.DEVNULL
-            )
-            p_out, _ = await _aio.wait_for(pr_p.communicate(), timeout=6.0)
-            c_det = (p_out or b"").decode("utf-8", "ignore").strip().upper()
-            if c_det:
-                v_upper = [c_det]
-                vcache = getattr(app.state, "vid_meta_cache", None)
-                if vcache is None:
-                    vcache = {}
-                    app.state.vid_meta_cache = vcache
-                vcache[eff_id] = [c_det]
-        except Exception:
-            pass
-    if any("HEVC" in t or "265" in t for t in v_upper):
-        v_enc_args = ["-c:v", "copy", "-bsf:v", "hevc_mp4toannexb"]
-    elif any("H264" in t or "AVC" in t for t in v_upper):
-        v_enc_args = ["-c:v", "copy", "-bsf:v", "h264_mp4toannexb"]
-    else:
-        v_enc_args = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p"]
-
-    ff_cmd = [
-        "ffmpeg", "-v", "quiet", "-user_agent", "VLC/3.0.18 LibVLC/3.0.18",
-        "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5",
-        "-i", target_url,
-    ]
-    if start_s > 0:
-        ff_cmd.extend(["-ss", str(start_s)])
-    ff_cmd.extend([
-        "-map", "0:v:0", "-map", "0:a:0?",
-        *v_enc_args, "-c:a", "aac", "-b:a", "192k", "-ac", "2",
-        "-avoid_negative_ts", "disabled",
-        "-f", "hls", "-hls_time", str(seg_len), "-hls_list_size", "0",
-        "-start_number", str(start_seg),
-        "-hls_segment_filename", os.path.join(base_dir, "seg_%05d.ts"),
-        os.path.join(base_dir, "index.m3u8")
-    ])
-    for k_old, v_old in list(_HLS_PROCS.items()):
-        if k_old != eff_id and now_t - v_old.get("last_access", 0) > 600:
-            p_old = v_old.get("proc")
-            if p_old and p_old.returncode is None:
-                try: p_old.kill()
-                except Exception: pass
-            _HLS_PROCS.pop(k_old, None)
-
-    for _ff_try in range(3):
-        proc = await _aio.create_subprocess_exec(*ff_cmd, stdout=_aio.subprocess.DEVNULL, stderr=_aio.subprocess.DEVNULL)
-        _HLS_PROCS[eff_id] = {"proc": proc, "start_seg": start_seg, "last_access": now_t}
-        for _ in range(180):
-            if os.path.exists(seg_path) and os.path.getsize(seg_path) > 0:
-                await asyncio.sleep(0.15)
-                return seg_path
-            if proc.returncode is not None:
-                break
-            await asyncio.sleep(0.1)
-        if os.path.exists(seg_path) and os.path.getsize(seg_path) > 0:
-            return seg_path
-        await asyncio.sleep(0.8 * (_ff_try + 1))
-    return seg_path
-
-@app.get("/Videos/{item_id}/master.m3u8")
-@app.get("/Videos/{item_id}/main.m3u8")
-async def stream_vod_hls_playlist(request: Request, item_id: str):
-    session = get_session(request)
-    token_q = extract_token(request) or ""
-    ms_id = (request.query_params.get("MediaSourceId") or request.query_params.get("mediaSourceId") or "").strip()
-    eff_id = ms_id if ms_id.startswith(("vod_", "ep_")) else item_id
-    target_url_p, dur_s = await _resolve_vod_or_ep_url(session, eff_id)
-    dur_cache = getattr(app.state, "exact_dur_cache", None)
-    if dur_cache is None:
-        dur_cache = {}
-        app.state.exact_dur_cache = dur_cache
-    if eff_id in dur_cache:
-        dur_s = dur_cache[eff_id]
-    else:
-        try:
-            dp = await _aio.create_subprocess_exec(
-                "ffprobe", "-v", "error", "-user_agent", "VLC/3.0.18 LibVLC/3.0.18",
-                "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", target_url_p,
-                stdout=_aio.subprocess.PIPE, stderr=_aio.subprocess.DEVNULL
-            )
-            dout, _ = await _aio.wait_for(dp.communicate(), timeout=5.0)
-            dval = float((dout or b"").decode("utf-8", "ignore").strip() or 0)
-            if dval > 10:
-                dur_s = int(dval) + 1
-                dur_cache[eff_id] = dur_s
-        except Exception:
-            pass
-
-    seg_len = 6
-    num_segs = max(1, (dur_s + seg_len - 1) // seg_len)
-    lines = [
-        "#EXTM3U",
-        "#EXT-X-VERSION:3",
-        f"#EXT-X-TARGETDURATION:{seg_len + 1}",
-        "#EXT-X-MEDIA-SEQUENCE:0",
-        "#EXT-X-PLAYLIST-TYPE:VOD",
-    ]
-    for idx_s in range(num_segs):
-        s_dur = min(seg_len, dur_s - idx_s * seg_len)
-        lines.append(f"#EXTINF:{s_dur}.000,")
-        lines.append(f"/Videos/{eff_id}/hls_seg/{idx_s}.ts?MediaSourceId={eff_id}&api_key={token_q}")
-    lines.append("#EXT-X-ENDLIST")
-    return Response(content="\n".join(lines) + "\n", media_type="application/vnd.apple.mpegurl", headers={"Cache-Control": "no-cache"})
-
-@app.get("/Videos/{item_id}/hls_seg/{seg_idx}.ts")
-async def stream_vod_hls_segment(request: Request, item_id: str, seg_idx: int):
-    session = get_session(request)
-    ms_id = (request.query_params.get("MediaSourceId") or request.query_params.get("mediaSourceId") or "").strip()
-    eff_id = ms_id if ms_id.startswith(("vod_", "ep_")) else item_id
-    seg_file = await _ensure_continuous_hls(session, eff_id, seg_idx)
-    if seg_file == "__EOF__":
-        null_ts = (b"\x47\x1f\xff\x10" + (b"\xff" * 184)) * 4
-        return Response(content=null_ts, media_type="video/mp2t", headers={"Cache-Control": "public, max-age=3600"})
-    if os.path.exists(seg_file) and os.path.getsize(seg_file) > 0:
-        return Response(content=open(seg_file, "rb").read(), media_type="video/mp2t", headers={"Cache-Control": "public, max-age=3600"})
-    return Response(status_code=404)
-
-@app.get("/Videos/{item_id}/stream")
-@app.get("/Videos/{item_id}/stream.{ext}")
-async def stream_video_generic(request: Request, item_id: str, ext: str = "mp4"):
-    if item_id.startswith("rec_"):
-        return await dvr.proxy_recording_stream(request, item_id)
-    session = get_session(request)
-    ms_id = (request.query_params.get("MediaSourceId") or request.query_params.get("mediaSourceId") or "").strip()
-    eff_id = ms_id if ms_id.startswith(("vod_", "ep_", "live_")) else item_id
-    if eff_id.startswith("vod_"):
-        vid = eff_id.replace("vod_", "")
-        _, vod_by_id = await fetch_dispatcharr_vod(session)
-        real_ext = vod_by_id.get(eff_id, {}).get("_ContainerExt") or vod_by_id.get(eff_id, {}).get("Container", ext) or "mp4"
-        target_url = f"{DISPATCHARR_URL}/movie/{session['username']}/{session['password']}/{vid}.{real_ext}"
-        if request.query_params.get("remux_aac") == "1":
-            return await _stream_remux_fmp4(request, target_url)
-        return await _stream_with_range(request, target_url, "video/mp4")
-    elif eff_id.startswith("ep_"):
-        eid = eff_id.replace("ep_", "")
-        real_ext = ""
-        for cached in SERIES_INFO_CACHE.values():
-            by_id = cached.get("by_id", {})
-            if eff_id in by_id:
-                real_ext = by_id[eff_id].get("_ContainerExt") or by_id[eff_id].get("Container") or ""
-                break
-            for ep_obj in by_id.values():
-                for alt in ep_obj.get("_AltSources") or []:
-                    if alt.get("id") == eff_id and alt.get("ext"):
-                        real_ext = alt["ext"]
-                        break
-                if real_ext:
-                    break
-            if real_ext:
-                break
-        real_ext = real_ext or "mp4"
-        mime_guess = "video/x-matroska" if real_ext.lower() == "mkv" else "video/mp4"
-        target_url = f"{DISPATCHARR_URL}/series/{session['username']}/{session['password']}/{eid}.{real_ext}"
-        if request.query_params.get("remux_aac") == "1":
-            return await _stream_remux_fmp4(request, target_url)
-        return await _stream_with_range(request, target_url, mime_guess)
-    else:
-        sid = eff_id.replace("live_", "")
-        uname = session.get("username", "")
-        chans = (CHANNEL_CACHE.get(uname) or {}).get("items") or []
-        target_ch = next((c for c in chans if c.get("Id") == f"live_{sid}"), None)
-        if target_ch and siriusxm.is_sxm_channel(target_ch):
-            ch_name = target_ch.get("Name", "SiriusXM")
-            ch_num = str(target_ch.get("ChannelNumber") or "")
-            return await siriusxm.stream_live_visualizer(request, session, sid, ch_name, ch_num)
-        target_url = f"{DISPATCHARR_URL}/live/{session['username']}/{session['password']}/{sid}.ts"
-        return await _stream_live_ts(request, target_url)
-
-async def _stream_live_ts(request: Request, target_url: str):
-    if request.method == "HEAD":
-        return Response(status_code=200, headers={"Cache-Control": "no-cache", "Content-Type": "video/mp2t"})
-    async def stream_bytes():
-        try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(connect=15.0, read=None, write=15.0, pool=15.0), follow_redirects=True, headers={"User-Agent": "VLC/3.0.18 LibVLC/3.0.18"}) as client:
-                async with client.stream("GET", target_url) as r:
-                    async for chunk in r.aiter_bytes(chunk_size=65536):
-                        if await request.is_disconnected():
-                            break
-                        if chunk:
-                            yield chunk
-        finally:
-            try:
-                sess_c = get_session(request)
-                _record_active_stream(request, sess_c, "", stopped=True)
-            except Exception:
-                pass
-    hdrs = {"X-Accel-Buffering": "no", "Cache-Control": "no-cache, no-store, must-revalidate"}
-    return StreamingResponse(stream_bytes(), headers=hdrs, media_type="video/mp2t")
-
-@app.get("/proxy/live/{stream_id}.ts")
-async def proxy_live_stream(request: Request, stream_id: str):
-    session = get_session(request)
-    _record_active_stream(request, session, f"live_{stream_id}")
-    uname = session.get("username", "")
-    chans = (CHANNEL_CACHE.get(uname) or {}).get("items") or []
-    target_ch = next((c for c in chans if c.get("Id") == f"live_{stream_id}"), None)
-    if target_ch and siriusxm.is_sxm_channel(target_ch):
-        ch_name = target_ch.get("Name", "SiriusXM")
-        ch_num = str(target_ch.get("ChannelNumber") or "")
-        return await siriusxm.stream_live_visualizer(request, session, stream_id, ch_name, ch_num)
-    target_url = f"{DISPATCHARR_URL}/live/{session['username']}/{session['password']}/{stream_id}.ts"
-    return await _stream_live_ts(request, target_url)
-
-_RANGE_CLIENT = httpx.AsyncClient(timeout=httpx.Timeout(connect=15.0, read=180.0, write=15.0, pool=15.0), follow_redirects=True, limits=httpx.Limits(max_connections=20, max_keepalive_connections=0))
-_ACTIVE_VOD_CONNS = {}
-
-async def _stream_with_range(request: Request, target_url: str, fallback_mime: str):
-    in_range = request.headers.get("range") or ""
-    base_offset = 0
-    end_bound = ""
-    m_rng = re.match(r"bytes=(\d+)-(\d*)", in_range.strip(), re.I)
-    if m_rng:
-        base_offset = int(m_rng.group(1))
-        end_bound = m_rng.group(2)
-
-    _ua_pool = [
-        "VLC/3.0.18 LibVLC/3.0.18",
-        "Lavf/60.16.100",
-        "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36",
-        "Jellyfin/10.11.0"
-    ]
-    r = None
-    is_probe = bool(end_bound) or (base_offset > 0 and not end_bound)
-    if not is_probe:
-        prev_r = _ACTIVE_VOD_CONNS.pop(target_url, None)
-        if prev_r is not None:
-            try:
-                await prev_r.aclose()
-            except Exception:
-                pass
-    for _init_try in range(4):
-        req_headers = {"User-Agent": _ua_pool[_init_try % len(_ua_pool)], "Connection": "close"}
-        if in_range:
-            req_headers["Range"] = in_range
-        req = _RANGE_CLIENT.build_request("GET", target_url, headers=req_headers)
-        r = await _RANGE_CLIENT.send(req, stream=True)
-        if r.status_code not in (500, 502, 503, 504):
-            break
-        await r.aclose()
-        await asyncio.sleep(0.5 * (_init_try + 1))
-    if r is None or r.status_code >= 400:
-        if r is not None:
-            try:
-                await r.aclose()
-            except Exception:
-                pass
-        raise HTTPException(status_code=502, detail="Upstream stream returned error")
-    print(f"[RANGE PROXY] status={r.status_code} cl={r.headers.get('content-length')} cr={r.headers.get('content-range')} url={target_url[:65]}")
-    resp_headers = {"X-Accel-Buffering": "no", "Cache-Control": "no-cache"}
-    for hk in ("content-length", "content-range", "accept-ranges", "etag", "last-modified"):
-        if hk in r.headers:
-            resp_headers[hk] = r.headers[hk]
-    resp_headers.setdefault("accept-ranges", "bytes")
-    media_type = r.headers.get("content-type") or fallback_mime
-    expected_bytes = int(r.headers["content-length"]) if r.headers.get("content-length", "").isdigit() else None
-
-    async def _gen():
-        nonlocal r
-        bytes_sent = 0
-        try:
-            for _attempt in range(5):
-                try:
-                    async for chunk in r.aiter_bytes(chunk_size=131072):
-                        if await request.is_disconnected():
-                            return
-                        if chunk:
-                            bytes_sent += len(chunk)
-                            yield chunk
-                except Exception:
-                    pass
-                finally:
-                    try:
-                        await r.aclose()
-                    except Exception:
-                        pass
-                if await request.is_disconnected():
-                    return
-                if expected_bytes is not None and bytes_sent >= expected_bytes:
-                    return
-                if expected_bytes is None and bytes_sent > 0:
-                    return
-                next_pos = base_offset + bytes_sent
-                retry_hdrs = {"User-Agent": "VLC/3.0.18 LibVLC/3.0.18", "Range": f"bytes={next_pos}-{end_bound}"}
-                await asyncio.sleep(0.35)
-                r_next = _RANGE_CLIENT.build_request("GET", target_url, headers=retry_hdrs)
-                r = await _RANGE_CLIENT.send(r_next, stream=True)
-                if r.status_code not in (200, 206):
-                    await r.aclose()
-                    return
-        except Exception:
-            pass
-
-    if not is_probe:
-        _ACTIVE_VOD_CONNS[target_url] = r
-    return StreamingResponse(_gen(), status_code=r.status_code, headers=resp_headers, media_type=media_type)
-
-@app.get("/proxy/vod/{vod_id}.{ext}")
-async def proxy_vod_stream(request: Request, vod_id: str, ext: str = "mp4"):
-    session = get_session(request)
-    target_url = f"{DISPATCHARR_URL}/movie/{session['username']}/{session['password']}/{vod_id}.{ext}"
-    return await _stream_with_range(request, target_url, "video/mp4")
-
-@app.get("/proxy/series/{ep_id}.{ext}")
-async def proxy_series_stream(request: Request, ep_id: str, ext: str = "mp4"):
-    session = get_session(request)
-    target_url = f"{DISPATCHARR_URL}/series/{session['username']}/{session['password']}/{ep_id}.{ext}"
-    return await _stream_with_range(request, target_url, "video/mp4")
-
-
 # ---------------------------------------------------------
-# (SQLite User Sync moved to sync_worker.py)
+# (Streaming, HLS Remuxing, Byte-Range & WebSocket moved to routers/streaming.py)
 # ---------------------------------------------------------
+_stream_remux_fmp4 = streaming._stream_remux_fmp4
+_resolve_vod_or_ep_url = streaming._resolve_vod_or_ep_url
+_ensure_continuous_hls = streaming._ensure_continuous_hls
+stream_vod_hls_playlist = streaming.stream_vod_hls_playlist
+stream_vod_hls_segment = streaming.stream_vod_hls_segment
+stream_video_generic = streaming.stream_video_generic
+_stream_live_ts = streaming._stream_live_ts
+proxy_live_stream = streaming.proxy_live_stream
+_stream_with_range = streaming._stream_with_range
+proxy_vod_stream = streaming.proxy_vod_stream
+proxy_series_stream = streaming.proxy_series_stream
+jellyfin_websocket = streaming.jellyfin_websocket
 sync_user_to_sqlite = sync_worker.sync_user_to_sqlite
-
-@app.websocket("/socket")
-async def jellyfin_websocket(websocket: WebSocket):
-    await websocket.accept()
-    ACTIVE_WS.add(websocket)
-    try:
-        while True:
-            await websocket.receive_text()
-    except Exception:
-        pass
 
 # (Search, Continue Watching & Next Up moved to routers/items.py)
 _resolve_item_runtime_ticks = items.resolve_item_runtime_ticks
@@ -922,6 +494,16 @@ _hydrate_caches_from_sqlite_sync = sync_worker._hydrate_caches_from_sqlite_sync
 
 def init_all_router_hooks():
     sync_worker.init_sync_worker(app)
+    streaming.init_streaming_hooks(
+        app=app,
+        fetch_vod_fn=sync_worker.fetch_dispatcharr_vod,
+        record_active_stream_fn=playback.record_active_stream,
+        dispatcharr_url=DISPATCHARR_URL,
+        channel_cache=core.CHANNEL_CACHE,
+        series_info_cache=core.SERIES_INFO_CACHE,
+        vod_cache=sync_worker.VOD_CACHE,
+        active_ws=ACTIVE_WS
+    )
     playback.init_playback_hooks(
         find_item_fn=subtitles._find_item_any_cache,
         fetch_series_detail_fn=sync_worker.fetch_series_detail,
