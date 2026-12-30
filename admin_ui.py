@@ -1076,6 +1076,45 @@ async def admin_get_channels():
         cats[cid] = cname
         chans.append({"id": c["Id"], "name": c.get("Name", ""), "num": c.get("ChannelNumber", ""), "catId": cid, "catName": cname})
     return {"categories": [{"id": k, "name": v} for k, v in cats.items()], "channels": chans}
+@router.post("/admin/api/factory-reset", dependencies=[Depends(check_admin_auth)])
+async def admin_factory_reset(request: Request):
+    import asyncio, shutil, shim, db
+    body = await request.json()
+    if (body.get("confirm") or "").strip() != "RESET":
+        raise HTTPException(status_code=400, detail="Confirmation text must be exactly RESET")
+
+    data_dir = os.path.dirname(ADMIN_CONFIG_FILE) or "/data"
+    deleted = 0
+    errors = []
+    if os.path.exists(data_dir):
+        for entry in os.listdir(data_dir):
+            full_path = os.path.join(data_dir, entry)
+            try:
+                if os.path.isfile(full_path) or os.path.islink(full_path):
+                    os.unlink(full_path)
+                elif os.path.isdir(full_path):
+                    shutil.rmtree(full_path)
+                deleted += 1
+            except Exception as ex:
+                errors.append(f"{entry}: {ex}")
+
+    try:
+        db.init_db()
+    except Exception as ex:
+        errors.append(f"db.init_db: {ex}")
+
+    try:
+        shim.clear_all_caches(clear_images=True)
+    except Exception:
+        pass
+
+    async def _restart_container():
+        await asyncio.sleep(0.6)
+        os._exit(0)
+
+    asyncio.create_task(_restart_container())
+    return {"ok": True, "deleted": deleted, "errors": errors, "restarting": True}
+
 @router.get("/admin/api/schema", dependencies=[Depends(check_admin_auth)])
 async def get_admin_schema():
     return load_json("/app/admin_schema.json", {"tabs": []})
@@ -1437,7 +1476,14 @@ function buildShell(){
         '<div class="item"><div class="item-l"><span>Source Emby / Jellyfin Username</span><input type="text" id="impSrcUser" placeholder="e.g. Charles"></div></div>' +
         '</div><div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" class="sec" onclick="runWatchImport()">Import Watch History Now</button>' +
         '<span id="impMsg" style="color:#38bdf8;font-size:.84rem"></span></div></div>' +
-        '<div class="card"><h3>Raw Profile JSON (Current Scope)</h3><textarea id="rawJson" oninput="this.dataset.dirty=\'1\'"></textarea></div>';
+        '<div class="card"><h3>Raw Profile JSON (Current Scope)</h3><textarea id="rawJson" oninput="this.dataset.dirty=\'1\'"></textarea></div>' +
+        '<div class="card" style="border-color:#7f1d1d;background:#2a0f1266">' +
+        '<h3 style="color:#f87171;border-bottom-color:#7f1d1d">Danger Zone — Factory Reset</h3>' +
+        '<p style="margin:0 0 12px;font-size:.84rem;color:#fca5a5;line-height:1.45">Deletes all files inside <code>/data</code> (settings, sessions, watch history, playback state, and SQLite database) to completely reset the program.</p>' +
+        '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+        '<button type="button" class="btn" style="background:#dc2626" onclick="openResetModal()">Reset Program (/data)</button>' +
+        '<span id="resetMsg" style="font-size:.84rem;color:#fca5a5"></span>' +
+        '</div></div>';
     }
     if(t.custom === "home"){
       const c = el("div", "card");
@@ -1671,5 +1717,80 @@ async function loadChannels(){ document.getElementById("catBox").textContent = "
 async function toggleCat(cid, hide){ const hc = new Set(state.global.hiddenCategories || []); hide ? hc.add(cid) : hc.delete(cid); state.global.hiddenCategories = Array.from(hc); await fetch("/admin/api/global",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(state.global)}); renderChannels(); }
 async function toggleChan(id, hide){ const hch = new Set(state.global.hiddenChannels || []); hide ? hch.add(id) : hch.delete(id); state.global.hiddenChannels = Array.from(hch); await fetch("/admin/api/global",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(state.global)}); }
 function renderChannels(){ const hc = new Set(state.global.hiddenCategories || []), hch = new Set(state.global.hiddenChannels || []), q = (document.getElementById("chanSearch").value || "").toLowerCase(); const cbBox = document.getElementById("catBox"); cbBox.innerHTML = ""; const cg = el("div", "grid"); chanData.categories.forEach(c => { const cb = el("input"); cb.type = "checkbox"; cb.checked = !hc.has(c.id); cb.onchange = () => toggleCat(c.id, !cb.checked); cg.appendChild(el("div", "item", [el("label", "chk-row", [cb, " " + c.name])])); }); cbBox.appendChild(cg); const chBox = document.getElementById("chanBox"); chBox.innerHTML = ""; chanData.channels.filter(c => !q || c.name.toLowerCase().includes(q) || c.catName.toLowerCase().includes(q)).slice(0,300).forEach(c => { const cb = el("input"); cb.type = "checkbox"; cb.checked = !hch.has(c.id); cb.onchange = () => toggleChan(c.id, !cb.checked); chBox.appendChild(el("div", "row", [el("span", "", [(c.num ? c.num + " - " : "") + c.name + " (" + c.catName + ")"]), el("label", "chk-row", [cb, " Visible"])])); }); }
+function openResetModal(){
+  let ov = document.getElementById("resetModalOv");
+  if(!ov){
+    ov = document.createElement("div");
+    ov.id = "resetModalOv";
+    ov.style.cssText = "position:fixed;inset:0;background:#000000b3;display:flex;align-items:center;justify-content:center;z-index:250;padding:16px";
+    ov.onclick = (e) => { if(e.target === ov) ov.style.display = "none"; };
+    ov.innerHTML =
+      '<div style="background:#0f172a;border:1px solid #ef4444;border-radius:12px;max-width:440px;width:100%;padding:20px;box-shadow:0 12px 32px #000000cc">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
+      '<b style="color:#f87171;font-size:1rem">⚠ Confirm Factory Reset</b>' +
+      '<button type="button" class="sec" onclick="document.getElementById(\'resetModalOv\').style.display=\'none\'">✕</button>' +
+      '</div>' +
+      '<p style="margin:0 0 12px;color:#e2e8f0;font-size:.86rem;line-height:1.45">This will permanently delete <b>all files in /data</b>, including your Dispatcharr connection settings, API keys, user profiles, watch history, and cached library database. This cannot be undone.</p>' +
+      '<p style="margin:0 0 8px;color:#fca5a5;font-size:.83rem">Type <b>RESET</b> below to enable the reset button:</p>' +
+      '<input type="text" id="resetConfirmInp" placeholder="Type RESET" autocomplete="off" style="border-color:#ef4444;margin-bottom:14px">' +
+      '<div style="display:flex;justify-content:flex-end;gap:8px">' +
+      '<button type="button" class="sec" onclick="document.getElementById(\'resetModalOv\').style.display=\'none\'">Cancel</button>' +
+      '<button type="button" id="resetExecBtn" class="btn" style="background:#dc2626;opacity:0.45;cursor:not-allowed" disabled onclick="executeFactoryReset()">Wipe /data &amp; Reset</button>' +
+      '</div></div>';
+    document.body.appendChild(ov);
+    const inp = document.getElementById("resetConfirmInp");
+    const btn = document.getElementById("resetExecBtn");
+    inp.addEventListener("input", () => {
+      const ok = inp.value.trim() === "RESET";
+      btn.disabled = !ok;
+      btn.style.opacity = ok ? "1" : "0.45";
+      btn.style.cursor = ok ? "pointer" : "not-allowed";
+    });
+  }
+  const inp = document.getElementById("resetConfirmInp");
+  const btn = document.getElementById("resetExecBtn");
+  inp.value = "";
+  btn.disabled = true;
+  btn.style.opacity = "0.45";
+  btn.style.cursor = "not-allowed";
+  ov.style.display = "flex";
+  setTimeout(() => inp.focus(), 50);
+}
+
+async function executeFactoryReset(){
+  const inp = document.getElementById("resetConfirmInp");
+  if(!inp || inp.value.trim() !== "RESET") return;
+  const btn = document.getElementById("resetExecBtn");
+  const msgEl = document.getElementById("resetMsg");
+  btn.disabled = true;
+  btn.innerText = "Resetting...";
+  try {
+    const r = await fetch("/admin/api/factory-reset", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({confirm: "RESET"})
+    });
+    const d = await r.json();
+    document.getElementById("resetModalOv").style.display = "none";
+    if(!r.ok){
+      msgEl.style.color = "#f87171";
+      msgEl.innerText = d.detail || "Reset failed.";
+      return;
+    }
+    msgEl.style.color = "#4ade80";
+    msgEl.innerText = "Reset complete (" + (d.deleted || 0) + " items removed). Restarting container...";
+    const waitReady = setInterval(async () => {
+      try {
+        const ping = await fetch("/admin/api/schema", {cache: "no-store"});
+        if(ping.ok){ clearInterval(waitReady); location.reload(); }
+      } catch(e) {}
+    }, 1000);
+  } catch(e) {
+    document.getElementById("resetModalOv").style.display = "none";
+    msgEl.style.color = "#f87171";
+    msgEl.innerText = "Reset request failed.";
+  }
+}
+
 load();
 </script></body></html>"""
