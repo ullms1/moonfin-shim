@@ -179,10 +179,12 @@ async def get_item_image(request: Request, item_id: str, image_index: int = 0):
 
     safe_name = re.sub(r"[^a-zA-Z0-9_.-]", "_", item_id)
 
+    is_primary_req = "/images/primary" in request.url.path.lower()
     is_live_art = item_id.startswith(("rec_", "sxm_", "sxmalb_", "sxmart_"))
+    skip_raw_cache = is_live_art or (is_primary_req and item_id.startswith("series_"))
     cache_file = os.path.join(IMG_CACHE_DIR, safe_name + ".bin")
     meta_file = os.path.join(IMG_CACHE_DIR, safe_name + ".ct")
-    if not is_live_art and os.path.exists(cache_file) and (time.time() - os.path.getmtime(cache_file) < 604800):
+    if not skip_raw_cache and os.path.exists(cache_file) and (time.time() - os.path.getmtime(cache_file) < 604800):
         try:
             ct = open(meta_file).read().strip() if os.path.exists(meta_file) else "image/png"
             return Response(content=open(cache_file, "rb").read(), media_type=ct, headers={"Cache-Control": "public, max-age=604800"})
@@ -380,9 +382,11 @@ async def get_item_image(request: Request, item_id: str, image_index: int = 0):
         if unplayed_badge_n > 0:
             safe_u = re.sub(r"[^a-zA-Z0-9_.-]", "_", item_id)
             u_cache_f = os.path.join(IMG_CACHE_DIR, f"unp_{safe_u}_{unplayed_badge_n}.jpg")
+            req_tag = (request.query_params.get("tag") or request.query_params.get("Tag") or "").strip()
+            badge_cc = "public, max-age=86400" if req_tag == f"unp_{unplayed_badge_n}" else "no-cache"
             if os.path.exists(u_cache_f) and (time.time() - os.path.getmtime(u_cache_f) < 86400):
                 try:
-                    return Response(content=open(u_cache_f, "rb").read(), media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+                    return Response(content=open(u_cache_f, "rb").read(), media_type="image/jpeg", headers={"Cache-Control": badge_cc})
                 except Exception:
                     pass
             try:
@@ -412,7 +416,7 @@ async def get_item_image(request: Request, item_id: str, image_index: int = 0):
                         open(u_cache_f, "wb").write(b_bytes)
                     except Exception:
                         pass
-                    return Response(content=b_bytes, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=86400"})
+                    return Response(content=b_bytes, media_type="image/jpeg", headers={"Cache-Control": badge_cc})
             except Exception:
                 pass
 

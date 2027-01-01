@@ -381,8 +381,23 @@ async def get_next_up_sqlite(request: Request, Limit: int = Query(default=15), S
                 if app_state:
                     app_state.eps_by_ser_mem = eps_by_ser
 
+        if cands_map and not core.UNPLAYED_MEM_CACHE.get("ep_ids_by_ser"):
+            _get_unplayed_cnt(uid, next(iter(cands_map.values()))[1])
         for s_norm, (last_pos, sid_c, last_ep_c, max_lp) in cands_map.items():
-            ser_eps = list((eps_by_ser.get(sid_c) or {}).values())
+            ser_ep_map = eps_by_ser.get(sid_c)
+            if not ser_ep_map:
+                continue
+            cached_ep_ids = (core.UNPLAYED_MEM_CACHE.get("ep_ids_by_ser") or {}).get(sid_c)
+            if cached_ep_ids and len(ser_ep_map) < len(cached_ep_ids):
+                try:
+                    with db.get_conn() as _cn_fix:
+                        for _rf in _cn_fix.execute("SELECT data_json FROM items WHERE type='Episode' AND (data_json LIKE ? OR data_json LIKE ?)", (f'%"SeriesId": "{sid_c}"%', f'%"SeriesId":"{sid_c}"%')).fetchall():
+                            _ej = json.loads(_rf[0])
+                            if _ej.get("Id"):
+                                ser_ep_map[_ej["Id"]] = _ej
+                except Exception:
+                    pass
+            ser_eps = list(ser_ep_map.values())
             if not ser_eps:
                 continue
             ser_eps.sort(key=lambda x: (int(x.get("ParentIndexNumber") or 1), int(x.get("IndexNumber") or 1)))

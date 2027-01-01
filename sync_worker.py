@@ -615,6 +615,9 @@ def attach_user_data(user_id: str, item: dict) -> dict:
             res["UserData"]["UnplayedItemCount"] = unp
             res["UserData"]["PlayedPercentage"] = round(((tot - unp) / tot) * 100.0, 1)
             res["UserData"]["Played"] = (unp == 0)
+            if unp > 0 and isinstance(res.get("ImageTags"), dict) and "Primary" in res["ImageTags"]:
+                res["ImageTags"] = dict(res["ImageTags"])
+                res["ImageTags"]["Primary"] = f"unp_{unp}"
     elif itype == "Episode":
         if res.get("SeriesId"):
             res["ParentBackdropItemId"] = res["SeriesId"]

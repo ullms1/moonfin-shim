@@ -914,6 +914,15 @@ async def get_single_item(request: Request, item_id: str, user_id: str = ""):
                     it["HasSubtitles"] = True
                     _attach_episode_chapters(session, uid, it)
                 return it
+        if item_id.startswith("season_"):
+            parts = item_id.split("_")
+            if len(parts) >= 2 and parts[1]:
+                try:
+                    _, _, by_id_s = await _FETCH_SERIES_DETAIL_FN(session, parts[1])
+                    if item_id in by_id_s:
+                        return _attach_user_data(uid, by_id_s[item_id])
+                except Exception:
+                    pass
         with db.get_conn() as conn:
             row = conn.execute("SELECT data_json FROM items WHERE user_id=? AND id=?", (uid, item_id)).fetchone()
         if row:

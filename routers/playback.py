@@ -106,20 +106,67 @@ def _get_watched_threshold_ratio() -> float:
         return 0.85
 
 
-async def broadcast_ws_user_data(uid: str, item_id: str, ud_dict: dict, extra_ids: list = None):
+def _series_ws_entry(uid: str, series_id: str | None) -> dict | None:
+    if not series_id or not series_id.startswith("series_"):
+        return None
+    try:
+        from sync_worker import _get_series_counts
+        tot, unp = _get_series_counts(uid, series_id)
+        if tot <= 0:
+            return None
+        st = core.get_user_item_state(uid, series_id)
+        return {
+            "ItemId": series_id,
+            "Key": series_id,
+            "PlaybackPositionTicks": int(st.get("PlaybackPositionTicks") or 0),
+            "PlayCount": int(st.get("PlayCount") or 0),
+            "IsFavorite": bool(st.get("IsFavorite", False)),
+            "Played": (unp == 0),
+            "PlayedPercentage": round(((tot - unp) / tot) * 100.0, 1),
+            "UnplayedItemCount": unp,
+            "LastPlayedDate": st.get("LastPlayedDate")
+        }
+    except Exception:
+        return None
+
+
+def _ws_jf_id(val: str) -> str:
+    if not isinstance(val, str) or not val:
+        return val
+    try:
+        import sys
+        _sm = sys.modules.get("shim")
+        if _sm and hasattr(_sm, "_to_jf_uuid"):
+            return _sm._to_jf_uuid(val)
+    except Exception:
+        pass
+    if val.startswith(("ep_", "series_", "season_", "vod_", "live_", "rec_", "timer_")):
+        return str(uuid.uuid5(uuid.NAMESPACE_DNS, f"jf:{val}"))
+    return val
+
+
+async def broadcast_ws_user_data(uid: str, item_id: str, ud_dict: dict, extra_ids: list = None, extra_entries: list = None, notify_library: bool = False):
     if not core.ACTIVE_WS:
         return
     all_ids = [item_id] + [x for x in (extra_ids or []) if x and x != item_id]
     ud_entries = [{
-        "ItemId": iid_w,
-        "Key": iid_w,
+        "ItemId": _ws_jf_id(iid_w),
+        "Key": _ws_jf_id(iid_w),
         "PlaybackPositionTicks": ud_dict.get("PlaybackPositionTicks", 0),
         "PlayCount": ud_dict.get("PlayCount", 0),
         "IsFavorite": bool(ud_dict.get("IsFavorite", False)),
         "Played": bool(ud_dict.get("Played", False)),
         "LastPlayedDate": ud_dict.get("LastPlayedDate")
     } for iid_w in all_ids]
-    msg = json.dumps({
+    for e_ent in (extra_entries or []):
+        if isinstance(e_ent, dict) and e_ent.get("ItemId"):
+            jf_eid = _ws_jf_id(e_ent["ItemId"])
+            e_cp = dict(e_ent)
+            e_cp["ItemId"] = jf_eid
+            e_cp["Key"] = jf_eid
+            ud_entries = [x for x in ud_entries if x.get("ItemId") != jf_eid]
+            ud_entries.append(e_cp)
+    msgs = [json.dumps({
         "MessageType": "UserDataChanged",
         "MessageId": uuid.uuid4().hex,
         "ServerId": core.SERVER_ID,
@@ -127,10 +174,26 @@ async def broadcast_ws_user_data(uid: str, item_id: str, ud_dict: dict, extra_id
             "UserId": uid,
             "UserDataList": ud_entries
         }
-    })
+    })]
+    if notify_library:
+        updated_ids = [x["ItemId"] for x in ud_entries if x.get("ItemId")]
+        msgs.append(json.dumps({
+            "MessageType": "LibraryChanged",
+            "MessageId": uuid.uuid4().hex,
+            "ServerId": core.SERVER_ID,
+            "Data": {
+                "FoldersAddedTo": [],
+                "FoldersRemovedFrom": [],
+                "ItemsAdded": [],
+                "ItemsRemoved": [],
+                "ItemsUpdated": updated_ids,
+                "CollectionFolders": []
+            }
+        }))
     for ws in list(core.ACTIVE_WS):
         try:
-            await ws.send_text(msg)
+            for msg in msgs:
+                await ws.send_text(msg)
         except Exception:
             core.ACTIVE_WS.discard(ws)
 
@@ -306,7 +369,8 @@ async def session_playing_stopped(request: Request):
         if is_done:
             core.update_user_item_state(uid, item_id, {"PlaybackPositionTicks": 0, "Played": True, "PlayCount": 1, "LastPlayedDate": now_iso_s, **sub_dict})
             request.app.state.nextup_cache = {}
-            asyncio.create_task(broadcast_ws_user_data(uid, item_id, {"Played": True, "PlaybackPositionTicks": 0, "PlayCount": 1, "LastPlayedDate": now_iso_s}))
+            s_ent = _series_ws_entry(uid, (item or {}).get("SeriesId"))
+            asyncio.create_task(broadcast_ws_user_data(uid, item_id, {"Played": True, "PlaybackPositionTicks": 0, "PlayCount": 1, "LastPlayedDate": now_iso_s}, extra_entries=([s_ent] if s_ent else None), notify_library=True))
         elif ticks > 0:
             core.update_user_item_state(uid, item_id, {"PlaybackPositionTicks": ticks, "Played": False, "LastPlayedDate": now_iso_s, **sub_dict})
     return Response(status_code=204)
@@ -343,7 +407,9 @@ async def mark_item_played(request: Request, item_id: str, user_id: str = ""):
         core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None); core.UNPLAYED_MEM_CACHE["ts"] = 0
         request.app.state.nextup_cache = {}
         res_ud = {"Played": True, "PlaybackPositionTicks": 0, "PlayCount": 1, "LastPlayedDate": now_iso_mp}
-        asyncio.create_task(broadcast_ws_user_data(uid, item_id, res_ud, [e["Id"] for e in child_eps]))
+        sid_bulk = f"series_{item_id.split('_')[1]}" if item_id.startswith("season_") else item_id
+        s_ent = _series_ws_entry(uid, sid_bulk)
+        asyncio.create_task(broadcast_ws_user_data(uid, item_id, res_ud, [e["Id"] for e in child_eps], extra_entries=([s_ent] if s_ent else None), notify_library=True))
         return res_ud
 
     it_mp = None
@@ -375,10 +441,15 @@ async def mark_item_played(request: Request, item_id: str, user_id: str = ""):
         core.save_json(core.PLAYBACK_FILE, all_state)
 
     await asyncio.to_thread(_persist_played_sync)
+    if it_mp and it_mp.get("SeriesId"):
+        _eps_m = getattr(request.app.state, "eps_by_ser_mem", None)
+        if isinstance(_eps_m, dict):
+            _eps_m.setdefault(it_mp["SeriesId"], {})[item_id] = it_mp
     core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None); core.UNPLAYED_MEM_CACHE["ts"] = 0
     request.app.state.nextup_cache = {}
     res_ud = {"Played": True, "PlaybackPositionTicks": 0, "PlayCount": 1, "LastPlayedDate": now_iso_mp}
-    asyncio.create_task(broadcast_ws_user_data(uid, item_id, res_ud))
+    s_ent = _series_ws_entry(uid, (it_mp or {}).get("SeriesId"))
+    asyncio.create_task(broadcast_ws_user_data(uid, item_id, res_ud, extra_entries=([s_ent] if s_ent else None), notify_library=True))
     return res_ud
 
 
@@ -406,18 +477,53 @@ async def mark_item_unplayed(request: Request, item_id: str, user_id: str = ""):
         core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None); core.UNPLAYED_MEM_CACHE["ts"] = 0
         request.app.state.nextup_cache = {}
         res_ud = {"Played": False, "PlaybackPositionTicks": 0, "PlayCount": 0}
-        asyncio.create_task(broadcast_ws_user_data(uid, item_id, res_ud, [e["Id"] for e in child_eps]))
+        sid_bulk = f"series_{item_id.split('_')[1]}" if item_id.startswith("season_") else item_id
+        s_ent = _series_ws_entry(uid, sid_bulk)
+        asyncio.create_task(broadcast_ws_user_data(uid, item_id, res_ud, [e["Id"] for e in child_eps], extra_entries=([s_ent] if s_ent else None), notify_library=True))
         return res_ud
 
-    db.update_watch(uid, item_id, ticks=0, played=False)
-    _it_alt_u = db.get_item_by_id(uid, item_id) or {}
-    for _alt_u in (_it_alt_u.get("_AltSources") or []):
-        if _alt_u.get("id") and _alt_u["id"] != item_id:
-            db.update_watch(uid, _alt_u["id"], ticks=0, played=False)
-    core.update_user_item_state(uid, item_id, {"PlaybackPositionTicks": 0, "Played": False, "PlayCount": 0})
+    it_unp = None
+    for cached in core.SERIES_INFO_CACHE.values():
+        if item_id in cached.get("by_id", {}):
+            it_unp = cached["by_id"][item_id]
+            break
+    if not it_unp:
+        it_unp = await asyncio.to_thread(db.get_item_by_id, uid, item_id)
+    now_iso_u = datetime.now(timezone.utc).isoformat()
+
+    def _persist_unplayed_sync():
+        if it_unp:
+            db.upsert_single_item(uid, it_unp)
+        db.update_watch(uid, item_id, ticks=0, played=False)
+        for _alt_u in ((it_unp or {}).get("_AltSources") or []):
+            if _alt_u.get("id") and _alt_u["id"] != item_id:
+                db.update_watch(uid, _alt_u["id"], ticks=0, played=False)
+        all_state = core.get_pb_mem()
+        u_map = all_state.setdefault(uid, {})
+        u_map.setdefault(item_id, {"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": False, "Played": False}).update(
+            {"PlaybackPositionTicks": 0, "Played": False, "PlayCount": 0, "HideFromResume": False, "LastPlayedDate": now_iso_u}
+        )
+        sid_unp = (it_unp or {}).get("SeriesId")
+        if sid_unp:
+            u_map.setdefault(sid_unp, {"PlaybackPositionTicks": 0, "PlayCount": 0, "IsFavorite": False, "Played": False}).update(
+                {"_LiveWatched": True, "HideFromResume": False}
+            )
+            if item_id.startswith("ep_"):
+                nu_list = [x for x in (u_map.get("__emby_nu_ep_ids__") or []) if x and x != item_id]
+                nu_list.insert(0, item_id)
+                u_map["__emby_nu_ep_ids__"] = nu_list
+        core.save_json(core.PLAYBACK_FILE, all_state)
+
+    await asyncio.to_thread(_persist_unplayed_sync)
+    if it_unp and it_unp.get("SeriesId"):
+        _eps_m = getattr(request.app.state, "eps_by_ser_mem", None)
+        if isinstance(_eps_m, dict):
+            _eps_m.setdefault(it_unp["SeriesId"], {})[item_id] = it_unp
+    core.UNPLAYED_MEM_CACHE["played_by_user"].pop(uid, None); core.UNPLAYED_MEM_CACHE["ts"] = 0
     request.app.state.nextup_cache = {}
     res_ud = {"Played": False, "PlaybackPositionTicks": 0, "PlayCount": 0}
-    asyncio.create_task(broadcast_ws_user_data(uid, item_id, res_ud))
+    s_ent = _series_ws_entry(uid, (it_unp or {}).get("SeriesId"))
+    asyncio.create_task(broadcast_ws_user_data(uid, item_id, res_ud, extra_entries=([s_ent] if s_ent else None), notify_library=True))
     return res_ud
 
 
